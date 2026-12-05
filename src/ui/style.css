@@ -1,0 +1,499 @@
+/* Formulejacht. Kleuren volgen theme.css van Schoolwijs (--sw-*), met eigen terugvalwaarden. */
+:root {
+  --deep: var(--sw-deep, #1c3a32);
+  --green: var(--sw-green, #366b52);
+  --gold: var(--sw-gold, #e2a72e);
+  --ink: #1f2a26;
+  --muted: #64706b;
+  --bg: #eef1e9;
+  --panel: #ffffff;
+  --paper: #fdfcf8;
+  --grid: rgba(54, 107, 82, 0.07);
+  --line: #d9ddd3;
+  --given-bg: #e4f0e8;
+  --given-ink: #24533f;
+  --hole: #8a958f;
+  --gold-soft: #fdf3dc;
+  --danger: #c2453d;
+  --radius: 0.75rem;
+  --shadow: 0 1px 2px rgba(20, 40, 30, 0.08), 0 4px 14px rgba(20, 40, 30, 0.06);
+  --math: 'STIX Two Text', 'Cambria Math', Cambria, 'Times New Roman', serif;
+  color-scheme: light;
+}
+
+html { font-size: 16px; height: 100%; }
+/* Digibord: alles anderhalve keer zo groot. */
+@media (min-width: 1600px) and (min-height: 800px) {
+  html, html[data-sw-reading='large'] { font-size: 150%; }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Layout ---------- */
+.app {
+  height: 100%;
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'problem list' 'sheet list' 'foot list';
+}
+.problem { grid-area: problem; }
+.sheet { grid-area: sheet; }
+.foot { grid-area: foot; }
+.list { grid-area: list; }
+
+/* ---------- Vraagstuk ---------- */
+.problem {
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.7rem 1rem 0.8rem;
+}
+.problem-head { display: flex; align-items: center; gap: 0.6rem; }
+.problem h1 { font-size: 1.15rem; margin: 0; color: var(--deep); }
+.badge {
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--deep); color: #fff; border-radius: 999px; padding: 0.15rem 0.5rem;
+}
+.count { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.problem-text { margin: 0.35rem 0 0.55rem; line-height: 1.4; font-size: 0.98rem; }
+.givens { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip {
+  display: inline-flex; align-items: baseline; gap: 0.3rem;
+  padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.9rem;
+  background: var(--given-bg); color: var(--given-ink); white-space: nowrap;
+}
+.chip .unit { color: var(--given-ink); opacity: 0.8; }
+.chip-label { color: var(--muted); font-size: 0.8rem; }
+.asked-chip { background: var(--gold-soft); color: #7a5300; box-shadow: inset 0 0 0 1.5px var(--gold); }
+
+/* ---------- Symbolen en formules ---------- */
+.sym { font-family: var(--math); font-style: italic; white-space: nowrap; }
+.sym sub { font-size: 0.68em; font-style: normal; vertical-align: -0.25em; margin-left: 0.04em; }
+.sym.pi { font-style: normal; }
+.unit { font-family: system-ui, sans-serif; font-style: normal; font-size: 0.78em; margin-left: 0.2em; }
+.op { padding: 0 0.22em; color: var(--muted); font-family: var(--math); }
+.eq { display: inline-flex; align-items: center; white-space: nowrap; font-family: var(--math); }
+.eq > .op:first-of-type { padding: 0 0.45em; color: var(--ink); }
+.mul { display: inline-flex; align-items: center; }
+.frac { display: inline-flex; flex-direction: column; align-items: stretch; vertical-align: middle; margin: 0 0.15em; }
+.frac-n, .frac-d { display: inline-flex; align-items: center; justify-content: center; padding: 0.12em 0.2em; }
+.frac-d { border-top: 0.09em solid currentColor; }
+.pow { display: inline-flex; align-items: flex-start; }
+.pow > sup { font-size: 0.62em; margin-left: 0.06em; margin-top: -0.15em; font-style: normal; }
+.paren { display: inline-flex; align-items: stretch; }
+.paren > .pl, .paren > .pr { display: flex; align-items: center; font-size: 1.25em; font-weight: 300; color: var(--muted); }
+.sqrt { display: inline-flex; align-items: stretch; margin: 0 0.1em; }
+.sqrt-sign { width: 0.75em; flex: none; overflow: visible; }
+.sqrt-sign path { fill: none; stroke: currentColor; stroke-width: 1.1; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.sqrt-body { display: inline-flex; align-items: center; border-top: 0.09em solid currentColor; padding: 0.15em 0.15em 0 0.1em; }
+.root-sign { position: relative; display: inline-flex; align-items: stretch; flex: none; }
+.root-index { position: absolute; left: -0.05em; bottom: 52%; font-size: 0.5em; line-height: 1; font-family: var(--math); }
+.cbrt .root-sign { padding-left: 0.12em; }
+.grp-body { display: inline-flex; align-items: center; }
+.num, .val { font-family: var(--math); }
+
+/* ---------- Formulelijst ---------- */
+.list {
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.6rem 0.7rem 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.theme {
+  font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--muted); margin: 0.7rem 0.2rem 0.35rem;
+}
+.theme:first-child { margin-top: 0.2rem; }
+.cards { display: flex; flex-direction: column; gap: 0.4rem; }
+.card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem;
+  width: 100%; min-height: 3rem; padding: 0.45rem 0.7rem 0.55rem;
+  background: #fff; border: 1px solid var(--line); border-radius: 0.65rem;
+  cursor: grab; text-align: left; user-select: none; -webkit-user-select: none;
+  touch-action: pan-y; /* verticaal scrollt de lijst, horizontaal naar het blad is slepen */
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.card:hover { border-color: #b8c4bc; box-shadow: var(--shadow); }
+.card:active { cursor: grabbing; }
+.card:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.card-name { font-size: 0.72rem; color: var(--muted); font-family: system-ui, sans-serif; }
+.card .eq { font-size: 1.12rem; }
+.card.picked { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(226, 167, 46, 0.35), var(--shadow); transform: translateY(-2px); }
+
+/* ---------- Het blad ---------- */
+.sheet {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 1.25rem 1.25rem;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.sheet-scroll {
+  position: absolute; inset: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3.1rem 1.5rem 1.25rem;
+  scrollbar-width: thin;
+}
+
+/* Stap terug en opnieuw beginnen: linksboven op het blad zelf. */
+.sheet-tools { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 4; display: flex; gap: 0.35rem; }
+.tool {
+  min-height: 2.4rem; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94); font-size: 0.85rem; font-weight: 600; color: var(--deep);
+  cursor: pointer; box-shadow: 0 1px 2px rgba(20, 40, 30, 0.06); white-space: nowrap;
+}
+.tool:hover:not(:disabled) { border-color: #b8c4bc; background: #fff; }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.tool:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Tijdens het slepen van een blokje: de hele helft van het blad voorbij het =-teken is landingszone. */
+.side-zone {
+  position: absolute; top: 0; bottom: 0; pointer-events: none; opacity: 0;
+  background: rgba(54, 107, 82, 0.045); transition: opacity 0.15s, background-color 0.15s;
+}
+.side-zone.on { opacity: 1; }
+.side-zone.from-l { border-left: 2px dashed rgba(54, 107, 82, 0.35); }
+.side-zone.from-r { border-right: 2px dashed rgba(54, 107, 82, 0.35); }
+.side-zone.hot { background: rgba(54, 107, 82, 0.11); }
+.sheet.fade-r .sheet-scroll { mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent); }
+.sheet.fade-l .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem); }
+.sheet.fade-l.fade-r .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
+
+.rows {
+  margin: auto; flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+  padding: 0.4rem 0 1.6rem;
+}
+.eq-row {
+  display: flex; align-items: center; gap: 0.3rem; font-size: 1.45em;
+  border-radius: 0.9rem; padding: 0.15rem 0.5rem 0.15rem 0.1rem; transition: box-shadow 0.2s, background-color 0.2s;
+}
+.eq-row.selected { box-shadow: 0 0 0 2px var(--gold); background: rgba(255, 255, 255, 0.7); }
+.eq-row.solved-row { background: #fff; box-shadow: 0 0 0 2px rgba(54, 107, 82, 0.45), 0 6px 18px rgba(54, 107, 82, 0.12); }
+.eq-row.wrong-row { background: #fff; box-shadow: 0 0 0 2px rgba(194, 69, 61, 0.35); }
+.grip {
+  align-self: center; font-size: 0.75em; color: #b5beb8; cursor: grab; padding: 0.7rem 0.25rem;
+  touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.4rem;
+}
+.grip:hover { color: var(--muted); background: rgba(0, 0, 0, 0.04); }
+
+/* Een kant van het =-teken. Tijdens het slepen van een blokje licht de overkant op als landingszone. */
+.side {
+  display: inline-flex; align-items: center; border-radius: 0.7rem; padding: 0.1em 0.18em;
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+.side.drop-side { box-shadow: inset 0 0 0 2px rgba(54, 107, 82, 0.28); background: rgba(54, 107, 82, 0.04); }
+.side.drop-side.hot { box-shadow: inset 0 0 0 2.5px var(--green); background: rgba(54, 107, 82, 0.12); }
+body.has-sel-factor .side.drop-side { cursor: pointer; }
+.eqsign {
+  font-family: var(--math); font-size: 1em; color: var(--ink); background: none; border: none;
+  min-width: 1.6em; min-height: 1.9rem; padding: 0 0.3em; border-radius: 0.5rem; cursor: pointer;
+}
+.eqsign:hover { background: rgba(0, 0, 0, 0.05); }
+.eqsign:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.side .num.one { padding: 0 0.2em; }
+
+/* Elk blokje (tegel, getal, π, met zijn macht) is grijpbaar. */
+.fw {
+  position: relative; display: inline-flex; align-items: center; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; border-radius: 0.55rem;
+}
+.fw.pow { align-items: flex-start; }
+.fw[data-nested] { cursor: inherit; }
+/* Een term in een som: je grijpt hem als geheel. */
+.term { display: inline-flex; align-items: center; border-radius: 0.6rem; }
+.side[data-terms]:not([data-terms='1']) > .term { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.term > .sign { padding: 0 0.3em; }
+.term > .sign.lead { padding: 0 0.12em 0 0; }
+.term.lifted { opacity: 0.22; }
+.term.selected { box-shadow: 0 0 0 3px var(--gold); }
+.num.zero { padding: 0 0.2em; font-family: var(--math); }
+/* Het minteken van een kant met één negatieve term: sleep het naar de overkant. */
+.neg-handle {
+  cursor: grab; touch-action: none; border-radius: 0.35em; background: #e3efe7; color: var(--green) !important;
+  padding: 0.05em 0.28em !important; box-shadow: inset 0 0 0 1px rgba(54, 107, 82, 0.35); margin-right: 0.15em;
+}
+.neg-handle:hover { background: #d3e8da; }
+.neg-handle.selected { box-shadow: 0 0 0 3px var(--gold); }
+.f.plain {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 2.2rem;
+  padding: 0 0.22em; border-radius: 0.45rem; font-family: var(--math); transition: background-color 0.15s;
+}
+.f.plain:hover { background: rgba(0, 0, 0, 0.05); }
+.fw.lifted { opacity: 0.22; }
+.fw.selected { box-shadow: 0 0 0 3px var(--gold); }
+.fw.match { box-shadow: 0 0 0 2px var(--green), 0 0 0 6px rgba(54, 107, 82, 0.12); animation: breathe 1.6s ease-in-out infinite; }
+.fw.match.hot { animation: none; transform: scale(1.12); box-shadow: 0 0 0 3px var(--green), 0 6px 18px rgba(54, 107, 82, 0.25); }
+.fw.striking { animation: fadeStruck 0.56s ease-in forwards; }
+.fw.striking::after {
+  content: ''; position: absolute; left: 6%; top: 50%; height: 0.12em; width: 88%;
+  background: var(--danger); border-radius: 2px; transform: rotate(-28deg); transform-origin: left center;
+  animation: strike 0.22s ease-out both;
+}
+@keyframes strike { from { width: 0; } }
+@keyframes fadeStruck { 0%, 55% { opacity: 1; } 100% { opacity: 0.25; } }
+
+/* De macht van een eenzame letter (v², T²) of een eenzame wortel: sleep ze naar de overkant. */
+.exp-handle {
+  cursor: grab; touch-action: none; border-radius: 0.35em; background: #e3efe7; color: var(--green);
+  padding: 0.05em 0.28em; box-shadow: inset 0 0 0 1px rgba(54, 107, 82, 0.35);
+}
+.exp-handle:hover { background: #d3e8da; }
+.exp-handle.selected { box-shadow: 0 0 0 3px var(--gold); }
+.sqrt-handle { display: inline-flex; align-items: stretch; padding: 0 0.12em; }
+.sqrt-handle .sqrt-sign path { stroke: var(--green); stroke-width: 1.8; }
+.pow > sup.exp-handle { margin-top: -0.3em; }
+
+.row-result { display: inline-flex; align-items: center; color: var(--muted); white-space: nowrap; animation: rise 0.3s ease-out; }
+.row-result.ok { color: var(--deep); font-weight: 700; }
+.row-result .res { font-family: var(--math); }
+.row-result.wrong .res { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 2px; }
+
+/* Tijdens het slepen van een kaartje naar een niet-leeg blad: een nieuwe regel. */
+.new-eq {
+  position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); z-index: 3;
+  display: none; align-items: center; gap: 0.3rem; padding: 0.4rem 1rem; border-radius: 999px;
+  border: 2px dashed var(--green); color: var(--green); background: rgba(253, 252, 248, 0.92);
+  font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+/* Een gekozen kaartje (tikken of toetsenbord) kan altijd naar een nieuwe regel, ook op een leeg blad. */
+body.drag-formula .sheet:not(.empty) .new-eq, body.has-pick .new-eq { display: inline-flex; }
+.new-eq.hot { background: #e6f3eb; transform: translateX(-50%) scale(1.06); box-shadow: 0 4px 14px rgba(54, 107, 82, 0.25); }
+.sheet:has(.new-eq.hot) { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.45), var(--shadow); }
+
+.empty-drop {
+  margin: auto; display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  padding: 1.6rem 2.4rem; border: 2px dashed #c7d0c9; border-radius: 1rem; color: var(--muted);
+  transition: all 0.18s;
+}
+.empty-icon { font-size: 1.6rem; color: #b5beb8; }
+.sheet.accepting .empty-drop { border-color: var(--green); color: var(--green); background: rgba(54, 107, 82, 0.05); }
+.sheet.accepting .empty-drop.hot, .sheet.hot .empty-drop { transform: scale(1.04); background: rgba(54, 107, 82, 0.1); }
+body.drag-formula .sheet.empty { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.35), var(--shadow); }
+.sheet.hot { box-shadow: 0 0 0 4px rgba(54, 107, 82, 0.5), var(--shadow); }
+
+/* Tegels */
+.tile {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 2.6rem; min-height: 2.75rem; margin: 0.08em 0.05em;
+  border-radius: 0.55rem; line-height: 1.05; position: relative;
+  user-select: none; -webkit-user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s, opacity 0.2s;
+}
+.tile.given { background: var(--given-bg); color: var(--given-ink); padding: 0.18rem 0.45rem 0.25rem; }
+.tile-sym { font-size: 0.62em; opacity: 0.75; }
+.tile-val { font-family: var(--math); font-size: 0.82em; white-space: nowrap; }
+.tile-val .unit { font-size: 0.72em; }
+.tile.hole {
+  font-size: 1em; padding: 0 0.45rem;
+  border: 2px dashed var(--hole); background: rgba(255, 255, 255, 0.85); color: var(--ink);
+}
+.tile.hole.asked { border-color: var(--gold); background: var(--gold-soft); color: #6d4a00; }
+.tile.hole:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Tijdens het kiezen of slepen: geldige gaten gloeien, de rest vervaagt. */
+.tile.hole.valid { border-style: solid; border-color: var(--green); box-shadow: 0 0 0 4px rgba(54, 107, 82, 0.14); cursor: pointer; }
+.tile.hole.asked.valid { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(226, 167, 46, 0.22); }
+.tile.hole.invalid { opacity: 0.38; }
+body.drag-formula .tile.given, body.has-pick .tile.given, body.drag-eq .tile.given { opacity: 0.55; }
+.tile.hole.valid.hot {
+  transform: scale(1.14);
+  background: #e6f3eb;
+  box-shadow: 0 0 0 6px rgba(54, 107, 82, 0.28), 0 6px 18px rgba(54, 107, 82, 0.25);
+}
+.tile.hole.valid { animation: breathe 1.6s ease-in-out infinite; }
+.tile.hole.valid.hot { animation: none; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 7px rgba(54, 107, 82, 0.06); } }
+
+
+.remove-btn {
+  position: absolute; transform: translate(-50%, -100%); z-index: 5;
+  border: none; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 2.25rem;
+  background: var(--danger); color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(194, 69, 61, 0.3);
+}
+
+.sheet.solved { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.45), var(--shadow); }
+.sheet.wrong { box-shadow: 0 0 0 3px rgba(194, 69, 61, 0.35), var(--shadow); }
+
+/* ---------- Spookbeeld ---------- */
+#drag-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.ghost {
+  position: fixed; left: 0; top: 0; margin: 0; pointer-events: none;
+  transform-origin: 50% 50%; will-change: transform;
+  box-shadow: 0 14px 34px rgba(20, 40, 30, 0.28), 0 2px 6px rgba(20, 40, 30, 0.12) !important;
+  border-color: var(--green) !important;
+  opacity: 0.97;
+}
+.ghost.eq { background: #fff; border-radius: 0.7rem; padding: 0.2em 0.4em; }
+.ghost.fw, .ghost.term { background: #fff; border-radius: 0.55rem; }
+.ghost.neg-handle { background: #e3efe7; }
+.ghost.exp-handle { background: #e3efe7; }
+/* Badge op het spookbeeld: wat er aan de overkant met het blokje gebeurt. */
+body[data-drop] #drag-layer .ghost::after {
+  position: absolute; left: 50%; top: calc(100% + 0.35rem); transform: translateX(-50%);
+  padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--green); color: #fff; white-space: nowrap;
+  font: 600 0.8rem/1.4 system-ui, sans-serif; font-style: normal; box-shadow: 0 3px 8px rgba(20, 40, 30, 0.25);
+}
+body[data-drop] #drag-layer .ghost::after { content: var(--drop-label, ''); }
+body.drag-out .ghost { box-shadow: 0 14px 34px rgba(194, 69, 61, 0.35) !important; outline: 2px dashed var(--danger); opacity: 0.85; }
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+body.drag-eq .list { box-shadow: 0 0 0 3px rgba(194, 69, 61, 0.25), var(--shadow); }
+body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow); }
+
+/* ---------- Voet: terugkoppeling en knoppen ---------- */
+.foot { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+.feedback { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.info-box {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25rem;
+  background: #eef2ff; color: #2c3f7c; border-radius: 0.75rem; padding: 0.45rem 0.8rem; animation: rise 0.2s ease-out;
+}
+.fb-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.hint { color: var(--muted); font-size: 0.92rem; padding: 0.15rem 0.2rem; }
+.hint b { color: var(--ink); font-weight: 600; }
+.toast {
+  align-self: flex-start; background: var(--ink); color: #fff; border-radius: 0.6rem;
+  padding: 0.35rem 0.75rem; font-size: 0.9rem; animation: rise 0.2s ease-out;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+.deriv {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 0.2rem;
+  background: #e8f4ec; border-radius: 0.75rem; padding: 0.4rem 0.8rem; font-size: 1.1rem;
+  font-family: var(--math); animation: rise 0.25s ease-out;
+}
+.deriv .check {
+  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: var(--green); color: #fff; font-family: system-ui; font-size: 0.95rem; margin-right: 0.35rem;
+}
+.deriv .result { color: var(--deep); }
+.wrong-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem;
+  background: #fbeceb; color: #7a2520; border-radius: 0.75rem; padding: 0.45rem 0.8rem;
+}
+.struck { text-decoration: line-through; text-decoration-thickness: 2px; font-family: var(--math); font-size: 1.05rem; }
+.btn {
+  min-height: 2.75rem; padding: 0 1rem; border-radius: 0.65rem; border: 1px solid var(--line);
+  background: #fff; cursor: pointer; font-weight: 600; color: var(--deep);
+}
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.primary { background: var(--green); border-color: var(--green); color: #fff; flex: none; }
+#tip { flex: none; }
+#compute { min-width: 8rem; }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- Smal scherm: lade onderaan ---------- */
+@media (max-width: 799px) {
+  .app {
+    padding: 0.5rem; gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'problem' 'sheet' 'foot' 'list';
+  }
+  .problem { padding: 0.55rem 0.7rem 0.6rem; }
+  .problem h1 { font-size: 1rem; }
+  .problem-text {
+    font-size: 0.88rem; margin: 0.25rem 0 0.4rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer;
+  }
+  .problem-text.open { -webkit-line-clamp: unset; }
+  .givens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  /* Wat gevraagd is, staat vooraan: de gegevens schuiven er desnoods achter uit beeld. */
+  .asked-chip { order: -1; }
+  .chip { font-size: 0.82rem; }
+  .eq-row { font-size: 1.2em; }
+  .sheet-scroll { padding: 2.9rem 1rem 0.75rem; }
+  .tool { min-height: 2.2rem; padding: 0 0.65rem; font-size: 0.8rem; }
+  .hint { font-size: 0.82rem; }
+  #compute { min-width: 0; }
+  .list {
+    display: flex; gap: 0.4rem; overflow-x: auto; overflow-y: hidden; padding: 0.45rem; align-items: stretch;
+    scroll-snap-type: x proximity;
+  }
+  .theme { display: none; }
+  .cards { flex-direction: row; gap: 0.4rem; flex: none; }
+  .card {
+    width: auto; flex: none; min-height: 3.6rem; scroll-snap-align: start;
+    touch-action: pan-x; /* horizontaal scrollt de lade, omhoog naar het blad is slepen */
+  }
+  .card .eq { font-size: 1rem; }
+  .btn { padding: 0 0.75rem; font-size: 0.9rem; }
+  .deriv { font-size: 0.95rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .deriv > * { flex: none; }
+  .long { display: none; }
+}
+
+/* Wat net veranderde, licht even op. */
+.just-added { animation: flash 0.9s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 4px rgba(226, 167, 46, 0.45); } to { box-shadow: 0 0 0 4px rgba(226, 167, 46, 0); } }
+
+/* ---------- Toetsenbord ---------- */
+#sheet [role='button']:focus-visible, .new-eq:focus-visible {
+  outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 0.5rem;
+}
+.side:focus-visible { outline-offset: 4px; }
+.side.valid { cursor: pointer; }
+
+/* ---------- Touch: doelen van minstens 44px ---------- */
+@media (pointer: coarse) {
+  .tile, .grip, .tool, .eqsign, .btn, .remove-btn, .new-eq, .card { min-height: 2.75rem; }
+  .grip { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; }
+  /* De handvatten blijven klein in beeld, maar zijn groter om te raken. */
+  #sheet-scroll .exp-handle, #sheet-scroll .neg-handle { position: relative; }
+  #sheet-scroll .exp-handle::after, #sheet-scroll .neg-handle::after { content: ''; position: absolute; inset: -0.6rem; }
+}
+
+/* ---------- Minder animatie (systeem of Schoolwijs) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *,
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::before,
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { animation: none !important; transition: none !important; }
+
+/* ---------- Tip ---------- */
+.tip-hl { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 0.55rem; animation: tipPulse 1.4s ease-in-out infinite; }
+[data-tip='dst'] { outline-style: dashed; }
+.eq-row.tip-hl { outline-offset: 4px; border-radius: 0.9rem; }
+.new-eq[data-tip] { display: inline-flex; }
+@keyframes tipPulse { 50% { outline-color: rgba(226, 167, 46, 0.35); } }
+.tip-box {
+  display: flex; align-items: baseline; gap: 0.4rem; background: var(--gold-soft); color: #6d4a00;
+  border-radius: 0.75rem; padding: 0.45rem 0.8rem; animation: rise 0.2s ease-out;
+}
+.tip-icon { flex: none; }
+
+/* ---------- Voorbeeld en einde ---------- */
+.pill { background: var(--gold); color: #3b2a00; }
+.app[hidden] { display: none; }
+.end { height: 100%; display: grid; place-items: center; padding: 1rem; }
+.end[hidden] { display: none; }
+.end-card {
+  background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 2rem 2.5rem; text-align: center; max-width: 32rem; animation: rise 0.3s ease-out;
+}
+.end-icon { font-size: 2.5rem; line-height: 1; margin-bottom: 0.6rem; }
+.end h1 { margin: 0; font-size: 1.5rem; color: var(--deep); outline: none; }

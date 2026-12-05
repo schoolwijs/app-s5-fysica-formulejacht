@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Formulejacht</title>
+</head>
+<body>
+  <main class="app">
+    <section class="problem" id="problem" aria-label="Vraagstuk"></section>
+
+    <section class="sheet" id="sheet" aria-label="Blad">
+      <div class="side-zone" id="side-zone" aria-hidden="true"></div>
+      <div class="sheet-scroll" id="sheet-scroll"></div>
+      <div class="sheet-tools" id="sheet-tools">
+        <button type="button" class="tool" id="undo" aria-keyshortcuts="Control+Z Meta+Z" title="Stap terug (Ctrl+Z)">↶ Stap terug</button>
+        <button type="button" class="tool" id="clear">Begin opnieuw</button>
+      </div>
+    </section>
+
+    <section class="foot">
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <button type="button" class="btn" id="tip">Tip</button>
+      <button type="button" class="btn primary" id="compute">Reken uit</button>
+      <button type="button" class="btn primary" id="next" hidden>Volgende<span class="long"> vraagstuk</span> →</button>
+    </section>
+
+    <aside class="list" id="list" aria-label="Formules"></aside>
+  </main>
+  <section class="end" id="end" hidden aria-live="polite"></section>
+  <div id="drag-layer" aria-hidden="true"></div>
+  <div id="live" class="sr-only" aria-live="assertive"></div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

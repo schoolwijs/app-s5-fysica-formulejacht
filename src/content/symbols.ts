@@ -1,0 +1,82 @@
+// Alle grootheden van de app: hoe ze er uitzien, hun naam, eenheid en dimensie.
+
+/** Dimensie als exponenten van [kg, m, s]. */
+export type Dim = [number, number, number];
+
+export interface SymbolInfo {
+  base: string;
+  sub?: string;
+  label: string;
+  unit: string;
+  dim: Dim;
+}
+
+const N: Dim = [1, 1, -2];
+const J: Dim = [1, 2, -2];
+const ACC: Dim = [0, 1, -2];
+const VEL: Dim = [0, 1, -1];
+const LEN: Dim = [0, 1, 0];
+const TIME: Dim = [0, 0, 1];
+
+const force = (sub: string, label: string): SymbolInfo => ({ base: 'F', sub, label, unit: 'N', dim: N });
+const energy = (sub: string, label: string): SymbolInfo => ({ base: 'E', sub, label, unit: 'J', dim: J });
+
+export const SYMBOLS: Record<string, SymbolInfo> = {
+  m: { base: 'm', label: 'massa', unit: 'kg', dim: [1, 0, 0] },
+  M: { base: 'M', label: 'massa van het hemellichaam', unit: 'kg', dim: [1, 0, 0] },
+  g: { base: 'g', label: 'valversnelling', unit: 'm/s²', dim: ACC },
+  G: { base: 'G', label: 'gravitatieconstante', unit: 'N·m²/kg²', dim: [-1, 3, -2] },
+  rho: { base: 'ρ', label: 'dichtheid', unit: 'kg/m³', dim: [1, -3, 0] },
+  V: { base: 'V', label: 'volume', unit: 'm³', dim: [0, 3, 0] },
+  F_A: force('A', 'archimedeskracht'),
+  F_z: force('z', 'zwaartekracht'),
+  F_res: force('res', 'resulterende kracht'),
+  F_c: force('c', 'centripetale kracht'),
+  F_g: force('g', 'gravitatiekracht'),
+  F_w: force('w', 'wrijvingskracht'),
+  F_m: force('m', 'motor- of trekkracht'),
+  F_N: force('N', 'normaalkracht'),
+  F_v: force('v', 'veerkracht'),
+  F: { base: 'F', label: 'kracht', unit: 'N', dim: N },
+  mu: { base: 'μ', label: 'wrijvingscoëfficiënt', unit: '', dim: [0, 0, 0] },
+  k: { base: 'k', label: 'veerconstante', unit: 'N/m', dim: [1, 0, -2] },
+  u: { base: 'u', label: 'uitrekking', unit: 'm', dim: LEN },
+  a: { base: 'a', label: 'versnelling', unit: 'm/s²', dim: ACC },
+  a_c: { base: 'a', sub: 'c', label: 'centripetale versnelling', unit: 'm/s²', dim: ACC },
+  v: { base: 'v', label: 'snelheid', unit: 'm/s', dim: VEL },
+  v0: { base: 'v', sub: '0', label: 'beginsnelheid', unit: 'm/s', dim: VEL },
+  Dx: { base: 'Δx', label: 'verplaatsing', unit: 'm', dim: LEN },
+  Dt: { base: 'Δt', label: 'tijdsduur', unit: 's', dim: TIME },
+  h: { base: 'h', label: 'hoogte', unit: 'm', dim: LEN },
+  r: { base: 'r', label: 'straal', unit: 'm', dim: LEN },
+  T: { base: 'T', label: 'omlooptijd', unit: 's', dim: TIME },
+  omega: { base: 'ω', label: 'hoeksnelheid', unit: 'rad/s', dim: [0, 0, -1] },
+  f: { base: 'f', label: 'frequentie', unit: 'Hz', dim: [0, 0, -1] },
+  E_k: energy('k', 'kinetische energie'),
+  E_p: energy('p', 'potentiële energie'),
+  E_el: energy('el', 'elastische energie'),
+  W: { base: 'W', label: 'arbeid', unit: 'J', dim: J },
+  P: { base: 'P', label: 'vermogen', unit: 'W', dim: [1, 2, -3] },
+};
+
+const isConstAtom = (atom: string) => atom.startsWith('#') || atom === 'pi';
+
+export function dimOf(atom: string): Dim {
+  if (isConstAtom(atom)) return [0, 0, 0];
+  const s = SYMBOLS[atom];
+  if (!s) throw new Error(`onbekend symbool: ${atom}`);
+  return s.dim;
+}
+
+const SUB_DIGITS: Record<string, string> = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
+
+/** Het symbool als gewone tekst: 'Dt' → 'Δt', 'v0' → 'v₀', 'F_res' → 'F_res', 'rho' → 'ρ'. */
+export function plainSymbol(atom: string): string {
+  if (atom === 'pi') return 'π';
+  if (atom.startsWith('#')) return atom.slice(1).replace('.', ',');
+  const s = SYMBOLS[atom];
+  if (!s) return atom;
+  if (!s.sub) return s.base;
+  if (/^\d+$/.test(s.sub)) return s.base + s.sub.replace(/\d/g, (d) => SUB_DIGITS[d]);
+  return `${s.base}_${s.sub}`;
+}

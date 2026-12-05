@@ -1,0 +1,160 @@
+// Opstart en de reeks: het uitgewerkte voorbeeld (de eerste keer), dan `count` vraagstukken met bewijs voor Schoolwijs.
+//
+// Wachtrij: ?t=<sjabloon> geeft één vraagstuk (standalone en preview), anders planSeries uit de instellingen.
+// ?seed=<n> maakt de getallen vast; ?gids=0 slaat het voorbeeld over.
+
+import './ui/style.css';
+import { drawProblem, mulberry32 } from './content/draw';
+import { THEMES, type Theme } from './content/formulas';
+import { GUIDE, type Template, template } from './content/problems';
+import { planSeries, type QueueItem, requeue } from './game/series';
+import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
+import { connect, type Saved } from './sw';
+import { UI } from './texts';
+import { setNextLabel, showEnd, showProblem } from './ui/app';
+import type { SheetView } from './ui/sheet';
+
+const isTheme = (x: string): x is Theme => THEMES.some((t) => t.id === x);
+
+function knownTemplate(id: string | undefined): Template | null {
+  if (!id) return null;
+  try {
+    return template(id);
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  const sw = await connect();
+  const saved: Saved = await sw.load();
+  const p = sw.params;
+  const rnd = mulberry32(p.seed ?? Date.now() >>> 0);
+
+  const only = knownTemplate(p.t);
+  let queue: QueueItem[] = only ? [{ id: only.id, again: false }] : planSeries(sw.themes, sw.count, saved.again, rnd);
+  const total = queue.length;
+  const prog: Progress = { themes: sw.themes, correctThemes: [], reached: [] };
+  let pos = 0;
+  let done = 0;
+  let score = 0;
+
+  // "Volgende" doet enkel iets als er een volgende stap klaarstaat; een tweede klik vindt niets meer.
+  // Volgende verschijnt waar Reken uit stond: de tweede klik van een dubbelklik mag "Juist" niet overslaan.
+  let onNext: (() => void) | null = null;
+  let nextFrom = 0;
+  const armNext = (go: () => void) => {
+    onNext = go;
+    nextFrom = performance.now() + 400;
+  };
+  document.getElementById('next')!.addEventListener('click', () => {
+    if (performance.now() < nextFrom) return;
+    const go = onNext;
+    onNext = null;
+    go?.();
+  });
+
+  let isReady = false;
+  const ready = () => {
+    if (isReady) return;
+    isReady = true;
+    sw.ready();
+  };
+
+  function guide() {
+    const d = drawProblem(GUIDE, rnd);
+    let view: SheetView | null = null;
+    const autoTip = () => view?.showTip();
+    view = showProblem(
+      d,
+      {
+        onChange: autoTip,
+        onComputed(_r, verdict) {
+          if (verdict !== 'ok') return autoTip();
+          if (!saved.guideDone) {
+            saved.guideDone = true;
+            sw.save(saved);
+          }
+          armNext(() => problem());
+        },
+      },
+      { pill: UI.example },
+    );
+    setNextLabel(false);
+    autoTip();
+  }
+
+  function problem() {
+    const t = template(queue[pos].id);
+    const d = drawProblem(t, rnd);
+    const rec: ProblemRecord = {
+      id: t.id,
+      theme: t.theme as Theme,
+      level: t.level,
+      hints: 0,
+      wrong: false,
+      startedAt: Date.now(),
+    };
+    let answered = false;
+    showProblem(
+      d,
+      {
+        onChange() {},
+        onHint() {
+          if (!answered) rec.hints++;
+        },
+        onComputed(r, verdict) {
+          if (answered) return;
+          if (verdict === 'wrong') rec.wrong = true;
+          if (verdict !== 'ok' || !r.asked) return;
+          answered = true;
+          solved(t, rec, r.asked.value, d.truth[t.asked]);
+        },
+      },
+      { count: UI.count(pos + 1, total) },
+    );
+    setNextLabel(pos === total - 1);
+  }
+
+  function solved(t: Template, rec: ProblemRecord, value: number, truth: number) {
+    const o = outcome(rec, value, truth, t.asked, Date.now(), prog);
+    // Bewijs enkel voor een echt thema (?t=boot is het voorbeeld, zonder vaardigheid in het manifest).
+    if (isTheme(rec.theme)) {
+      sw.answer(o.answer);
+      for (const m of o.milestones) sw.milestone(m);
+    }
+    prog.reached.push(...o.milestones);
+    if (o.correct) {
+      score++;
+      prog.correctThemes.push(rec.theme);
+    }
+    done++;
+    sw.progress(done, total);
+    if (isTheme(rec.theme)) {
+      saved.again = updateAgain(saved.again, t.id, o.correct);
+      sw.save(saved);
+    }
+    if (!o.correct) queue = requeue(queue, pos, t.id);
+    armNext(() => {
+      pos++;
+      if (pos < total) problem();
+      else finish();
+    });
+  }
+
+  let completed = false;
+  async function finish() {
+    if (completed) return;
+    completed = true;
+    showEnd(score, total);
+    await sw.complete(score, total);
+  }
+
+  const withGuide = !p.t && !saved.guideDone && sw.mode !== 'classroom' && p.gids !== false;
+  if (withGuide) guide();
+  else problem();
+  ready();
+}
+
+main().catch((e) => console.error(e));
+
