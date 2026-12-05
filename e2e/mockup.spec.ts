@@ -1,34 +1,32 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const SHOTS = 'test-results/shots';
+type Pt = { x: number; y: number };
 
-async function center(l: Locator) {
+async function center(l: Locator): Promise<Pt> {
   await l.scrollIntoViewIfNeeded();
   const b = (await l.boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
 /** Slepen met de muis, in kleine stapjes zoals een mens. */
-async function mouseDrag(page: Page, from: Locator, to: Locator) {
+async function mouseDrag(page: Page, from: Locator, to: Locator | Pt) {
   const a = await center(from);
-  const b = await center(to);
+  const b = 'x' in to ? to : await center(to);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
-  await page.mouse.move(a.x - 10, a.y, { steps: 3 });
+  await page.mouse.move(a.x - 10, a.y + 2, { steps: 3 });
   await page.mouse.move(b.x, b.y, { steps: 18 });
   await page.mouse.up();
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(800);
 }
 
 /** Echte touch-events via CDP, zodat touch-action en pointercancel meespelen. */
-async function touchDrag(page: Page, from: Locator, to: { x: number; y: number }, firstMove: { x: number; y: number }) {
+async function touchDrag(page: Page, from: Locator, to: Pt, firstMove: Pt) {
   const cdp = await page.context().newCDPSession(page);
   const a = await center(from);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
-    cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }],
-    });
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
   await send('touchStart', a.x, a.y);
   const path: [number, number][] = [];
   for (let i = 1; i <= 4; i++) path.push([a.x + (firstMove.x * i) / 4, a.y + (firstMove.y * i) / 4]);
@@ -39,60 +37,88 @@ async function touchDrag(page: Page, from: Locator, to: { x: number; y: number }
     await page.waitForTimeout(16);
   }
   await send('touchEnd', to.x, to.y);
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(700);
 }
 
 const card = (page: Page, id: string) => page.locator(`.card[data-formula="${id}"]`);
-const hole = (page: Page, sym: string) => page.locator(`#sheet .tile.hole[data-sym="${sym}"]`).first();
+const row = (page: Page, i = 0) => page.locator('#sheet .eq-row').nth(i);
+const hole = (page: Page, atom: string, i = 0) => row(page, i).locator(`.tile.hole[data-atom="${atom}"]`).first();
+const side = (page: Page, s: 'l' | 'r', i = 0) => row(page, i).locator(`.side[data-side="${s}"]`);
+const fac = (page: Page, atom: string, s: 'l' | 'r', exp?: number, i = 0) =>
+  side(page, s, i).locator(`.fw[data-atom="${atom}"]${exp === undefined ? '' : `[data-exp="${exp}"]`}`).first();
+const noPageScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight);
 
 test.describe('breed scherm (Chromebook 1366×550), muis', () => {
   test.use({ viewport: { width: 1366, height: 550 } });
 
-  test('de boot oplossen door te slepen, en een blokje eruit halen', async ({ page }) => {
+  test('de boot: inpluggen op eenheid, zelf wegdelen, overbrengen en omdraaien', async ({ page }) => {
     await page.goto('/');
     await page.screenshot({ path: `${SHOTS}/1366-leeg.png` });
     await mouseDrag(page, card(page, 'archimedes'), page.locator('#sheet'));
     await expect(hole(page, 'F_A')).toBeVisible();
-    await mouseDrag(page, card(page, 'drijven'), hole(page, 'F_A'));
-    await mouseDrag(page, card(page, 'fz'), hole(page, 'F_z'));
-    await expect(page.locator('.deriv')).toContainText('0,100 m³');
-    await expect(page.locator('.chip.gone')).toContainText('valt weg');
+    // F_z = m·g past op F_A: allebei een kracht (N).
+    await mouseDrag(page, card(page, 'fz'), hole(page, 'F_A'));
+    await expect(fac(page, 'm', 'l')).toBeVisible();
+    await expect(fac(page, 'g', 'r')).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/1366-boot-ingeplugd.png` });
+
+    // Niets valt vanzelf weg: de leerling sleept g op g.
+    await mouseDrag(page, fac(page, 'g', 'l'), fac(page, 'g', 'r'));
+    await expect(page.locator('#sheet .fw[data-atom="g"]')).toHaveCount(0);
+
+    // ρ over het =-teken: van vermenigvuldigen naar delen.
+    await mouseDrag(page, fac(page, 'rho', 'r'), side(page, 'l'));
+    await expect(fac(page, 'rho', 'l', -1)).toBeVisible();
+    // "m/ρ = V" is nog niet "V = …".
+    await expect(page.locator('.row-result')).toHaveCount(0);
+    await expect(page.locator('#next')).toBeHidden();
+
+    await row(page).locator('.eqsign').click();
+    await page.waitForTimeout(400);
+    await expect(page.locator('.row-result')).toContainText('0,100');
+    await expect(page.locator('.deriv')).toContainText('Juist');
+    await expect(page.locator('#next')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/1366-boot-opgelost.png` });
 
-    // Twee keer klikken kiest het buitenste blokje (drijven); dat eruit slepen neemt het geneste mee.
-    const inner = page.locator('#sheet .grp .grp').first();
-    await inner.click();
-    await inner.click();
-    await expect(page.locator('#sheet .grp.selected')).toHaveCount(1);
-    await expect(page.locator('#sheet .grp.selected .grp')).toHaveCount(1);
-    await mouseDrag(page, inner, card(page, 'vermogen'));
-    await expect(page.locator('#sheet .grp')).toHaveCount(0);
-    await expect(hole(page, 'F_A')).toBeVisible();
-
-    // Stap terug zet het terug.
     await page.keyboard.press('Control+z');
-    await expect(page.locator('.deriv')).toContainText('0,100 m³');
-
-    // Pagina scrollt niet.
-    const overflow = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight);
-    expect(overflow).toBe(false);
+    await expect(page.locator('.row-result')).toHaveCount(0);
+    expect(await noPageScroll(page)).toBe(true);
   });
 
-  test('de vallende bal: m valt weg', async ({ page }) => {
+  test('de vallende bal: tweede formule op het blad, inpluggen, wortel trekken', async ({ page }) => {
     await page.goto('/');
     await page.locator('.tab', { hasText: '2' }).click();
     await mouseDrag(page, card(page, 'ek'), page.locator('#sheet'));
-    await mouseDrag(page, card(page, 'behoud'), hole(page, 'E_k'));
-    await mouseDrag(page, card(page, 'ep'), hole(page, 'E_p'));
-    await expect(page.locator('.deriv')).toContainText('15,3 m/s');
+    // Een tweede formule onderaan op het blad.
+    const s = (await page.locator('#sheet').boundingBox())!;
+    await mouseDrag(page, card(page, 'ep'), { x: s.x + s.width / 2, y: s.y + s.height - 24 });
+    await expect(page.locator('#sheet .eq-row')).toHaveCount(2);
+    await page.screenshot({ path: `${SHOTS}/1366-bal-twee-regels.png` });
+
+    // E_p = m·g·h als geheel in het gat E_k pluggen.
+    await mouseDrag(page, row(page, 1).locator('.grip'), hole(page, 'E_k'));
+    await expect(page.locator('#sheet .eq-row')).toHaveCount(1);
+    await expect(fac(page, 'h', 'l')).toBeVisible();
+
+    await mouseDrag(page, fac(page, 'm', 'l'), fac(page, 'm', 'r'));
+    await expect(page.locator('#sheet .fw[data-atom="m"]')).toHaveCount(0);
+    await mouseDrag(page, fac(page, '#2', 'r'), side(page, 'l'));
+    await row(page).locator('.eqsign').click();
+    await page.waitForTimeout(400);
+    // v² = g·h·2: de ² naar de overkant is worteltrekken.
+    await mouseDrag(page, row(page).locator('.exp-handle'), side(page, 'r'));
+    await expect(page.locator('.row-result')).toContainText('15,3');
     await page.screenshot({ path: `${SHOTS}/1366-bal-opgelost.png` });
   });
 
-  test('een formule die niet past, kaatst terug', async ({ page }) => {
+  test('een formule met een andere eenheid kaatst terug, met uitleg', async ({ page }) => {
     await page.goto('/');
     await mouseDrag(page, card(page, 'archimedes'), page.locator('#sheet'));
-    await mouseDrag(page, card(page, 'ek'), hole(page, 'V'));
-    await expect(page.locator('#sheet .grp')).toHaveCount(0);
+    await mouseDrag(page, card(page, 'ep'), hole(page, 'V'));
+    await expect(page.locator('.toast')).toContainText('Past niet');
+    await expect(hole(page, 'V')).toBeVisible();
+    await expect(page.locator('#sheet .eq-row')).toHaveCount(1);
+    await page.screenshot({ path: `${SHOTS}/1366-past-niet.png` });
   });
 
   test('touch: horizontaal slepen vanuit de lijst werkt', async ({ page }) => {
@@ -103,40 +129,79 @@ test.describe('breed scherm (Chromebook 1366×550), muis', () => {
   });
 });
 
+test('tussenstanden tijdens het slepen (screenshots om naar te kijken)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 550 });
+  await page.goto('/');
+  await mouseDrag(page, card(page, 'archimedes'), page.locator('#sheet'));
+  await mouseDrag(page, card(page, 'fz'), hole(page, 'F_A'));
+  const hold = async (from: Locator, to: Locator | Pt, name: string) => {
+    const a = await center(from);
+    const b = 'x' in to ? to : await center(to);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(a.x + 8, a.y, { steps: 3 });
+    await page.mouse.move(b.x, b.y, { steps: 14 });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${SHOTS}/1366-sleep-${name}.png` });
+    return async () => {
+      await page.mouse.up();
+      await page.waitForTimeout(800);
+    };
+  };
+  // Een blokje over het =-teken: de overkant licht op.
+  let release = await hold(fac(page, 'm', 'l'), side(page, 'r'), 'overkant');
+  await page.mouse.move((await center(side(page, 'l'))).x, (await center(side(page, 'l'))).y, { steps: 6 });
+  await release();
+  // Boven een gelijk blokje: de magneet.
+  release = await hold(fac(page, 'g', 'l'), fac(page, 'g', 'r'), 'gelijk-blokje');
+  await page.mouse.up();
+  await page.waitForTimeout(260);
+  await page.screenshot({ path: `${SHOTS}/1366-doorstrepen.png` });
+  await page.waitForTimeout(800);
+  // Een kaartje boven het blad met al een formule: nieuwe regel of gat.
+  const sb = (await page.locator('#sheet').boundingBox())!;
+  release = await hold(card(page, 'ek'), { x: sb.x + sb.width / 2, y: sb.y + sb.height - 22 }, 'nieuwe-regel');
+  await release();
+});
+
 test.describe('gsm (390×670), tikken', () => {
   test.use({ viewport: { width: 390, height: 670 }, hasTouch: true, isMobile: true });
 
-  test('de satelliet: eerst de valkuil, dan de juiste weg', async ({ page }) => {
+  test('de satelliet helemaal met tikken', async ({ page }) => {
     await page.goto('/');
     await page.locator('.tab', { hasText: '3' }).tap();
-    await page.screenshot({ path: `${SHOTS}/390-satelliet-leeg.png` });
-    const tapPlace = async (id: string, target: Locator) => {
-      await card(page, id).tap();
-      await target.tap();
-      await page.waitForTimeout(700);
+    const t = async (l: Locator, ms = 450) => {
+      await l.tap();
+      await page.waitForTimeout(ms);
     };
-    await tapPlace('baansnelheid', page.locator('.empty-drop'));
-    await tapPlace('fc', hole(page, 'v'));
-    await tapPlace('cirkelgrav', hole(page, 'F_c'));
-    // Valkuil: "aan het aardoppervlak" geldt niet in een baan.
-    await tapPlace('oppervlak', hole(page, 'F_g'));
-    await tapPlace('fz', hole(page, 'F_z'));
-    await expect(page.locator('.wrong-box')).toContainText('Dat klopt niet');
-    await page.screenshot({ path: `${SHOTS}/390-satelliet-fout.png` });
+    await t(card(page, 'fc'));
+    await t(page.locator('.empty-drop'));
+    await t(card(page, 'gravitatiewet'));
+    await t(hole(page, 'F_c'));
+    await t(card(page, 'baansnelheid'));
+    await t(hole(page, 'v'));
+    await page.screenshot({ path: `${SHOTS}/390-satelliet-ingeplugd.png` });
 
-    await page.locator('#undo').tap();
-    await page.locator('#undo').tap();
-    await tapPlace('gravitatiewet', hole(page, 'F_g'));
-    await expect(page.locator('.deriv')).toContainText('5,55 × 10³ s');
+    await t(fac(page, 'm', 'l'));
+    await t(fac(page, 'm', 'r'), 900);
+    await t(fac(page, 'r', 'r', -1));
+    await t(fac(page, 'r', 'r', 2), 700);
+    await t(fac(page, 'T', 'r'));
+    await t(row(page).locator('.eqsign'));
+    for (const a of ['G', 'M']) {
+      await t(fac(page, a, 'l'));
+      await t(row(page).locator('.eqsign'));
+    }
+    await t(fac(page, 'r', 'l'));
+    await t(row(page).locator('.eqsign'));
+    await page.screenshot({ path: `${SHOTS}/390-satelliet-omgevormd.png` });
+    await t(fac(page, 'r', 'r', 1));
+    await t(fac(page, 'r', 'r', 2), 700);
+    await t(row(page).locator('.exp-handle'));
+    await t(side(page, 'r'));
+    await expect(page.locator('.row-result')).toContainText('5,55 × 10³');
     await page.screenshot({ path: `${SHOTS}/390-satelliet-opgelost.png` });
-
-    const pans = await page.evaluate(() => {
-      const s = document.getElementById('sheet-scroll')!;
-      return s.scrollWidth > s.clientWidth;
-    });
-    console.log('blad pant op gsm:', pans);
-    const overflow = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight);
-    expect(overflow).toBe(false);
+    expect(await noPageScroll(page)).toBe(true);
   });
 });
 

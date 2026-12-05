@@ -47,22 +47,22 @@ export interface Formula {
   src: string;
 }
 
-/** De statische lijst: bij elk vraagstuk dezelfde, zoals een formularium. */
+/**
+ * De statische lijst: bij elk vraagstuk dezelfde, zoals een formularium.
+ * Er zijn geen "situatieformules" (F_A = F_z, E_k = E_p …): een formule mag op elk gat
+ * met dezelfde eenheid. Of die gelijkstelling hier geldt, is het oordeel van de leerling.
+ */
 export const FORMULAS: Formula[] = [
   { id: 'erb', name: 'Eenparige beweging', theme: 'Beweging', src: 'v = Dx/Dt' },
   { id: 'newton2', name: 'Tweede wet van Newton', theme: 'Krachten', src: 'F_res = m*a' },
   { id: 'fz', name: 'Zwaartekracht', theme: 'Krachten', src: 'F_z = m*g' },
-  { id: 'oppervlak', name: 'Aan het aardoppervlak', theme: 'Krachten', src: 'F_g = F_z' },
   { id: 'archimedes', name: 'Archimedeskracht', theme: 'Drijven', src: 'F_A = rho*V*g' },
-  { id: 'drijven', name: 'Drijven', theme: 'Drijven', src: 'F_A = F_z' },
   { id: 'baansnelheid', name: 'Baansnelheid', theme: 'Cirkelbeweging', src: 'v = 2*pi*r/T' },
   { id: 'ac', name: 'Centripetale versnelling', theme: 'Cirkelbeweging', src: 'a_c = v^2/r' },
   { id: 'fc', name: 'Centripetale kracht', theme: 'Cirkelbeweging', src: 'F_c = m*v^2/r' },
-  { id: 'cirkelgrav', name: 'Cirkelbaan door gravitatie', theme: 'Cirkelbeweging', src: 'F_c = F_g' },
   { id: 'gravitatiewet', name: 'Gravitatiewet', theme: 'Gravitatie', src: 'F_g = G*m*M/r^2' },
   { id: 'ek', name: 'Kinetische energie', theme: 'Energie', src: 'E_k = m*v^2/2' },
   { id: 'ep', name: 'Potentiële energie', theme: 'Energie', src: 'E_p = m*g*h' },
-  { id: 'behoud', name: 'Energiebehoud (vanuit rust)', theme: 'Energie', src: 'E_k = E_p' },
   { id: 'vermogen', name: 'Vermogen', theme: 'Energie', src: 'P = W/Dt' },
 ];
 

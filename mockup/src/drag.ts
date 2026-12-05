@@ -3,8 +3,12 @@
 // en op het blad); wat hij niet scrollt, komt hier binnen en wordt slepen.
 
 export interface DragSpec {
-  kind: 'formula' | 'step';
+  /** formula: kaartje uit de lijst · eq: een hele regel · factor: één blokje · exp: de macht van een kant */
+  kind: 'formula' | 'eq' | 'factor' | 'exp';
   id: string;
+  /** De regel waar het blokje of de macht bij hoort. */
+  eq?: string;
+  side?: 'l' | 'r';
   /** Het element dat de leerling vastpakt. */
   el: HTMLElement;
   /** Wat het spookbeeld toont (standaard el). */
@@ -12,9 +16,11 @@ export interface DragSpec {
 }
 
 export interface Target {
-  kind: 'hole' | 'sheet' | 'out';
+  /** hole: een gat · sheet: een nieuwe regel · out: van het blad af · side: de overkant · factor: een gelijk blokje */
+  kind: 'hole' | 'sheet' | 'out' | 'side' | 'factor';
   el: HTMLElement;
   sym?: string;
+  fid?: string;
 }
 
 export interface Hooks {
@@ -42,10 +48,13 @@ export class Ghost {
   constructor(from: HTMLElement) {
     const r = from.getBoundingClientRect();
     const el = from.cloneNode(true) as HTMLElement;
+    const cs = getComputedStyle(from);
+    el.style.fontSize = cs.fontSize;
+    el.style.fontFamily = cs.fontFamily;
     el.removeAttribute('id');
     el.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
     el.classList.add('ghost');
-    el.classList.remove('picked', 'lifted', 'selected');
+    el.classList.remove('picked', 'lifted', 'selected', 'hot', 'match', 'valid');
     el.style.width = `${r.width}px`;
     el.style.height = `${r.height}px`;
     document.getElementById('drag-layer')!.append(el);
@@ -192,8 +201,8 @@ class Session {
     let x = this.px - this.off.x;
     let y = this.py - this.off.y;
     let scale = 1.05;
-    if (t?.kind === 'hole') {
-      // Magneet: het spookbeeld wordt een beetje naar het gat gezogen.
+    if (t?.kind === 'hole' || t?.kind === 'factor') {
+      // Magneet: het spookbeeld wordt een beetje naar het doel gezogen.
       const r = t.el.getBoundingClientRect();
       x += (r.left + r.width / 2 - this.px) * 0.22;
       y += (r.top + r.height / 2 - this.py) * 0.22;
@@ -213,18 +222,24 @@ class Session {
 
   private autopan() {
     const area = this.hooks.panArea();
-    if (!area || area.scrollWidth <= area.clientWidth) return;
+    if (!area) return;
     const r = area.getBoundingClientRect();
-    if (this.py < r.top - 40 || this.py > r.bottom + 40) return;
     const edge = 56;
-    if (this.px < r.left + edge) area.scrollLeft -= Math.ceil((1 - Math.max(0, this.px - r.left) / edge) * 14);
-    else if (this.px > r.right - edge) area.scrollLeft += Math.ceil((1 - Math.max(0, r.right - this.px) / edge) * 14);
+    const speed = (d: number) => Math.ceil((1 - Math.max(0, d) / edge) * 14);
+    if (area.scrollWidth > area.clientWidth && this.py > r.top - 40 && this.py < r.bottom + 40) {
+      if (this.px < r.left + edge) area.scrollLeft -= speed(this.px - r.left);
+      else if (this.px > r.right - edge) area.scrollLeft += speed(r.right - this.px);
+    }
+    if (area.scrollHeight > area.clientHeight && this.px > r.left && this.px < r.right) {
+      if (this.py < r.top + edge && this.py > r.top - 40) area.scrollTop -= speed(this.py - r.top);
+      else if (this.py > r.bottom - edge && this.py < r.bottom + 40) area.scrollTop += speed(r.bottom - this.py);
+    }
   }
 
   private stop() {
     cancelAnimationFrame(this.raf);
     this.target?.el.classList.remove('hot');
-    document.body.classList.remove('is-dragging', 'drag-formula', 'drag-step', 'drag-out');
+    document.body.classList.remove(...Array.from(document.body.classList).filter((c) => c.startsWith('drag-')), 'is-dragging');
     active = false;
   }
 

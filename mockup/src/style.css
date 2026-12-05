@@ -14,12 +14,6 @@
   --given-ink: #24533f;
   --hole: #8a958f;
   --gold-soft: #fdf3dc;
-  --grp0: #e9efff;
-  --grp0-line: #a9bdf0;
-  --grp1: #f3eaff;
-  --grp1-line: #c9aef0;
-  --grp2: #e6f6f4;
-  --grp2-line: #96d1c8;
   --danger: #c2453d;
   --radius: 0.75rem;
   --shadow: 0 1px 2px rgba(20, 40, 30, 0.08), 0 4px 14px rgba(20, 40, 30, 0.06);
@@ -170,12 +164,84 @@ button { font: inherit; color: inherit; }
 .sheet.fade-l .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem); }
 .sheet.fade-l.fade-r .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
 
-.eq-wrap { margin: auto; display: flex; align-items: center; gap: 0.4rem; font-size: 1.45rem; padding: 0.5rem 0; }
+.rows {
+  margin: auto; flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+  padding: 0.4rem 0 1.6rem;
+}
+.eq-row {
+  display: flex; align-items: center; gap: 0.3rem; font-size: 1.45em;
+  border-radius: 0.9rem; padding: 0.15rem 0.5rem 0.15rem 0.1rem; transition: box-shadow 0.2s, background-color 0.2s;
+}
+.eq-row.selected { box-shadow: 0 0 0 2px var(--sw-gold); background: rgba(255, 255, 255, 0.7); }
+.eq-row.solved-row { background: #fff; box-shadow: 0 0 0 2px rgba(54, 107, 82, 0.45), 0 6px 18px rgba(54, 107, 82, 0.12); }
+.eq-row.wrong-row { background: #fff; box-shadow: 0 0 0 2px rgba(194, 69, 61, 0.35); }
 .grip {
-  align-self: center; font-size: 1.1rem; color: #b5beb8; cursor: grab; padding: 0.6rem 0.2rem;
-  touch-action: pan-x; user-select: none; -webkit-user-select: none; border-radius: 0.4rem;
+  align-self: center; font-size: 0.75em; color: #b5beb8; cursor: grab; padding: 0.7rem 0.25rem;
+  touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.4rem;
 }
 .grip:hover { color: var(--muted); background: rgba(0, 0, 0, 0.04); }
+
+/* Een kant van het =-teken. Tijdens het slepen van een blokje licht de overkant op als landingszone. */
+.side {
+  display: inline-flex; align-items: center; border-radius: 0.7rem; padding: 0.1em 0.18em;
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+.side.drop-side { box-shadow: inset 0 0 0 2px rgba(54, 107, 82, 0.28); background: rgba(54, 107, 82, 0.04); }
+.side.drop-side.hot { box-shadow: inset 0 0 0 2.5px var(--sw-green); background: rgba(54, 107, 82, 0.12); }
+body.has-sel-factor .side.drop-side { cursor: pointer; }
+.eqsign {
+  font-family: var(--math); font-size: 1em; color: var(--ink); background: none; border: none;
+  min-width: 1.6em; min-height: 1.9rem; padding: 0 0.3em; border-radius: 0.5rem; cursor: pointer;
+}
+.eqsign:hover { background: rgba(0, 0, 0, 0.05); }
+.eqsign:focus-visible { outline: 3px solid var(--sw-gold); outline-offset: 1px; }
+.side .num.one { padding: 0 0.2em; }
+
+/* Elk blokje (tegel, getal, π, met zijn macht) is grijpbaar. */
+.fw { position: relative; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 0.55rem; }
+.f.plain {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 2.2rem;
+  padding: 0 0.22em; border-radius: 0.45rem; font-family: var(--math); transition: background-color 0.15s;
+}
+.f.plain:hover { background: rgba(0, 0, 0, 0.05); }
+.fw.lifted { opacity: 0.22; }
+.fw.selected { box-shadow: 0 0 0 3px var(--sw-gold); }
+.fw.match { box-shadow: 0 0 0 2px var(--sw-green), 0 0 0 6px rgba(54, 107, 82, 0.12); animation: breathe 1.6s ease-in-out infinite; }
+.fw.match.hot { animation: none; transform: scale(1.12); box-shadow: 0 0 0 3px var(--sw-green), 0 6px 18px rgba(54, 107, 82, 0.25); }
+.fw.striking { animation: fadeStruck 0.56s ease-in forwards; }
+.fw.striking::after {
+  content: ''; position: absolute; left: 6%; top: 50%; height: 0.12em; width: 88%;
+  background: var(--danger); border-radius: 2px; transform: rotate(-28deg); transform-origin: left center;
+  animation: strike 0.22s ease-out both;
+}
+@keyframes strike { from { width: 0; } }
+@keyframes fadeStruck { 0%, 55% { opacity: 1; } 100% { opacity: 0.25; } }
+
+/* De macht van een eenzame letter (v², T²) of een eenzame wortel: sleep ze naar de overkant. */
+.exp-handle {
+  cursor: grab; touch-action: none; border-radius: 0.35em; background: #e3efe7; color: var(--sw-green);
+  padding: 0.05em 0.28em; box-shadow: inset 0 0 0 1px rgba(54, 107, 82, 0.35);
+}
+.exp-handle:hover { background: #d3e8da; }
+.exp-handle.selected { box-shadow: 0 0 0 3px var(--sw-gold); }
+.sqrt-handle { display: inline-flex; align-items: stretch; padding: 0 0.12em; }
+.sqrt-handle .sqrt-sign path { stroke: var(--sw-green); stroke-width: 1.8; }
+.pow > sup.exp-handle { margin-top: -0.3em; }
+
+.row-result { display: inline-flex; align-items: center; color: var(--sw-deep); font-weight: 700; white-space: nowrap; animation: rise 0.3s ease-out; }
+.row-result .res { font-family: var(--math); }
+.row-result.wrong .res { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 2px; }
+
+/* Tijdens het slepen van een kaartje naar een niet-leeg blad: een nieuwe regel. */
+.new-eq {
+  position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); z-index: 3;
+  display: none; align-items: center; gap: 0.3rem; padding: 0.4rem 1rem; border-radius: 999px;
+  border: 2px dashed var(--sw-green); color: var(--sw-green); background: rgba(253, 252, 248, 0.92);
+  font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+body.drag-formula .sheet:not(.empty) .new-eq, body.has-pick .sheet:not(.empty) .new-eq { display: inline-flex; }
+.new-eq.hot { background: #e6f3eb; transform: translateX(-50%) scale(1.06); box-shadow: 0 4px 14px rgba(54, 107, 82, 0.25); }
+.sheet:has(.new-eq.hot) { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.45), var(--shadow); }
 
 .empty-drop {
   margin: auto; display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
@@ -203,7 +269,6 @@ body.drag-formula .sheet.empty { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.35), 
 .tile.hole {
   font-size: 1em; padding: 0 0.45rem;
   border: 2px dashed var(--hole); background: rgba(255, 255, 255, 0.85); color: var(--ink);
-  cursor: default;
 }
 .tile.hole.asked { border-color: var(--sw-gold); background: var(--gold-soft); color: #6d4a00; }
 .tile.hole:focus-visible { outline: 3px solid var(--sw-gold); outline-offset: 2px; }
@@ -212,7 +277,7 @@ body.drag-formula .sheet.empty { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.35), 
 .tile.hole.valid { border-style: solid; border-color: var(--sw-green); box-shadow: 0 0 0 4px rgba(54, 107, 82, 0.14); cursor: pointer; }
 .tile.hole.asked.valid { border-color: var(--sw-gold); box-shadow: 0 0 0 4px rgba(226, 167, 46, 0.22); }
 .tile.hole.invalid { opacity: 0.38; }
-body.drag-formula .tile.given, body.has-pick .tile.given { opacity: 0.55; }
+body.drag-formula .tile.given, body.has-pick .tile.given, body.drag-eq .tile.given { opacity: 0.55; }
 .tile.hole.valid.hot {
   transform: scale(1.14);
   background: #e6f3eb;
@@ -222,29 +287,6 @@ body.drag-formula .tile.given, body.has-pick .tile.given { opacity: 0.55; }
 .tile.hole.valid.hot { animation: none; }
 @keyframes breathe { 50% { box-shadow: 0 0 0 7px rgba(54, 107, 82, 0.06); } }
 
-/* Weggevallen symbolen */
-.tile.cancelled { opacity: 0.45; }
-.tile.cancelled::after {
-  content: ''; position: absolute; left: 10%; right: 10%; top: 50%; height: 2px;
-  background: var(--danger); transform: rotate(-28deg); border-radius: 2px;
-}
-
-/* Substitutieblokjes */
-.grp {
-  display: inline-flex; align-items: center; border-radius: 0.7rem; padding: 0.16em 0.28em;
-  margin: 0 0.06em; cursor: grab; position: relative;
-  touch-action: pan-x; user-select: none; -webkit-user-select: none;
-  transition: box-shadow 0.15s, background-color 0.3s, opacity 0.15s;
-}
-.grp.d0 { background: var(--grp0); box-shadow: inset 0 0 0 1.5px var(--grp0-line); }
-.grp.d1 { background: var(--grp1); box-shadow: inset 0 0 0 1.5px var(--grp1-line); }
-.grp.d2 { background: var(--grp2); box-shadow: inset 0 0 0 1.5px var(--grp2-line); }
-.grp:hover { box-shadow: inset 0 0 0 2px #7f97d6; }
-.grp:focus-visible { outline: 3px solid var(--sw-gold); outline-offset: 2px; }
-.grp.selected { box-shadow: inset 0 0 0 2px var(--danger), 0 0 0 4px rgba(194, 69, 61, 0.15); }
-.grp.lifted, .eq.lifted { opacity: 0.25; }
-.grp.just-added { animation: flash 0.9s ease-out; }
-@keyframes flash { 0% { background-color: #ffe7a6; } 100% {} }
 
 .remove-btn {
   position: absolute; transform: translate(-50%, -100%); z-index: 5;
@@ -265,10 +307,12 @@ body.drag-formula .tile.given, body.has-pick .tile.given { opacity: 0.55; }
   border-color: var(--sw-green) !important;
   opacity: 0.97;
 }
-.ghost.grp, .ghost.eq { background: #fff; border-radius: 0.7rem; padding: 0.2em 0.4em; font-size: 1.45rem; }
+.ghost.eq { background: #fff; border-radius: 0.7rem; padding: 0.2em 0.4em; }
+.ghost.fw { background: #fff; border-radius: 0.55rem; }
+.ghost.exp-handle { background: #e3efe7; }
 body.drag-out .ghost { box-shadow: 0 14px 34px rgba(194, 69, 61, 0.35) !important; outline: 2px dashed var(--danger); opacity: 0.85; }
 body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
-body.drag-step .list { box-shadow: 0 0 0 3px rgba(194, 69, 61, 0.25), var(--shadow); }
+body.drag-eq .list { box-shadow: 0 0 0 3px rgba(194, 69, 61, 0.25), var(--shadow); }
 body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow); }
 
 /* ---------- Voet: terugkoppeling en knoppen ---------- */
@@ -276,8 +320,7 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
 .feedback { display: flex; flex-direction: column; gap: 0.4rem; min-height: 1.6rem; }
 .fb-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .hint { color: var(--muted); font-size: 0.92rem; padding: 0.15rem 0.2rem; }
-.chip.gone { background: #fbeceb; color: #8d2e28; }
-.chip.info { background: #eef2ff; color: #2c3f7c; font-size: 0.95rem; }
+.hint b { color: var(--ink); font-weight: 600; }
 .toast {
   align-self: flex-start; background: var(--ink); color: #fff; border-radius: 0.6rem;
   padding: 0.35rem 0.75rem; font-size: 0.9rem; animation: rise 0.2s ease-out;
@@ -325,7 +368,7 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
   .problem-text.open { -webkit-line-clamp: unset; }
   .givens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .chip { font-size: 0.82rem; }
-  .eq-wrap { font-size: 1.2rem; }
+  .eq-row { font-size: 1.2em; }
   .sheet-scroll { padding: 0.75rem 1rem; }
   .list {
     display: flex; gap: 0.4rem; overflow-x: auto; overflow-y: hidden; padding: 0.45rem; align-items: stretch;
