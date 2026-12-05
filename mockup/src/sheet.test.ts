@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fmt, unitOf } from './algebra';
 import { FORMULAS, PROBLEMS } from './model';
-import { canRoot, combine, type Eq, eqFromSrc, type Fac, moveAcross, plugFor, rootBoth, solvedValue, substitute, swap } from './sheet';
+import { canRoot, combine, type Eq, eqFromSrc, type Fac, moveAcross, plugFor, readySide, rootBoth, solvedValue, substitute, swap, unknownsIn } from './sheet';
 
 let n = 0;
 const mkId = () => `t${n++}`;
@@ -40,8 +40,11 @@ function cancel(eq: Eq, a: Fac, b: Fac): Eq {
 describe('het blad: de leerling vormt zelf om', () => {
   it('de boot: F_z = m·g op F_A (zelfde eenheid), g wegdelen, ρ overbrengen, omdraaien', () => {
     const { p, values } = problem('boot');
+    expect(unknownsIn(card('archimedes'), values)).toEqual(['F_A', 'V']);
     let eq = plug(card('archimedes'), 'F_A', card('fz'));
     expect(show(eq)).toBe('m g = rho V g');
+    expect(unknownsIn(eq, values)).toEqual(['V']);
+    expect(readySide(eq, values)).toBeNull();
     // Nog niet opgelost: V staat niet alleen.
     expect(solvedValue(eq, 'V', values)).toBeNull();
     const c = combine(eq, f(eq, 'g', 'l').id, f(eq, 'g', 'r').id)!;
@@ -50,8 +53,9 @@ describe('het blad: de leerling vormt zelf om', () => {
     eq = c.eq;
     eq = moveAcross(eq, f(eq, 'rho').id);
     expect(show(eq)).toBe('m rho^-1 = V');
-    // "m/ρ = V" telt nog niet: het moet "V = …" zijn.
+    // "m/ρ = V" is klaar om uit te rekenen; "Reken uit" draait het eerst om tot "V = …".
     expect(solvedValue(eq, 'V', values)).toBeNull();
+    expect(readySide(eq, values)).toBe('r');
     eq = swap(eq);
     const r = solvedValue(eq, 'V', values)!;
     expect(r.value).toBeCloseTo(p.answer(values), 9);

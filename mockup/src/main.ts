@@ -13,12 +13,14 @@ import {
   moveAcross,
   other,
   plugFor,
+  readySide,
   rootBoth,
+  rowResult,
   type Side,
   sideOf,
-  solvedValue,
   substitute,
   swap,
+  unknownsIn,
 } from './sheet';
 
 // ---------- Toestand ----------
@@ -43,6 +45,10 @@ let dragging: DragSpec | null = null;
 /** Tijdens een korte animatie (ploep, doorstrepen, terugvliegen) wacht alle invoer even. */
 let busy = false;
 let solvedInfo: { ok: boolean; text: string } | null = null;
+/** Na "Reken uit": uitkomsten tonen tot de volgende wijziging. */
+let computed = false;
+/** Wat "Reken uit" zegt als er nog niets uit te rekenen valt. */
+let computeMsg: (string | Node)[] | null = null;
 let idn = 1;
 const mkId = () => `x${idn++}`;
 
@@ -55,6 +61,9 @@ const listEl = $('list');
 const undoBtn = $<HTMLButtonElement>('undo');
 const clearBtn = $<HTMLButtonElement>('clear');
 const nextBtn = $<HTMLButtonElement>('next');
+const computeBtn = $<HTMLButtonElement>('compute');
+const toolsEl = $('sheet-tools');
+const zoneEl = $('side-zone');
 const live = $('live');
 
 const newEqEl = h('div', 'new-eq', '＋ Nieuwe formule');
@@ -166,17 +175,20 @@ function renderSheet() {
   } else {
     sheetEl.classList.remove('empty');
     const c = ctx();
+    const vals = values();
     const rows = h('div', 'rows');
     for (const eq of state.eqs) {
       const row = renderRow(eq, c);
-      const res: ReturnType<typeof solvedValue> = solvedInfo ? null : solvedValue(eq, problem().asked, values());
+      const res = computed ? rowResult(eq, vals) : null;
       if (res) {
-        const ok: boolean = Math.abs(res.value / problem().answer(values()) - 1) < 0.01;
+        const isAsked = res.atom === problem().asked;
+        const ok: boolean = isAsked && Math.abs(res.value / problem().answer(vals) - 1) < 0.01;
         const unit = unitOf(res.dim);
-        solvedInfo = { ok, text: `${fmt(res.value)} ${unit}` };
-        const out = h('span', 'row-result' + (ok ? '' : ' wrong'), h('span', 'op', '='), h('span', 'res', fmt(res.value), h('span', 'unit', unit)));
+        if (isAsked && !solvedInfo) solvedInfo = { ok, text: `${fmt(res.value)} ${unit}` };
+        const cls = isAsked ? (ok ? ' ok' : ' wrong') : '';
+        const out = h('span', 'row-result' + cls, h('span', 'op', '='), h('span', 'res', fmt(res.value), h('span', 'unit', unit)));
         row.querySelector('.eq')!.append(out);
-        row.classList.add(ok ? 'solved-row' : 'wrong-row');
+        if (isAsked) row.classList.add(ok ? 'solved-row' : 'wrong-row');
       }
       rows.append(row);
     }
@@ -188,6 +200,7 @@ function renderSheet() {
   renderFeedback();
   undoBtn.disabled = history.length === 0;
   clearBtn.disabled = state.eqs.length === 0;
+  toolsEl.hidden = history.length === 0 && state.eqs.length === 0;
 }
 
 /** Is een regel te breed, dan krimpt alles eerst tot 80%; daarna pant het blad. */
@@ -211,7 +224,9 @@ window.addEventListener('resize', () => renderSheet());
 
 function renderFeedback() {
   feedbackEl.querySelectorAll(':scope > :not(.toast)').forEach((n) => n.remove());
-  nextBtn.hidden = true;
+  nextBtn.hidden = !solvedInfo?.ok;
+  computeBtn.hidden = !!solvedInfo?.ok;
+  computeBtn.disabled = state.eqs.length === 0;
   const p = problem();
   if (!state.eqs.length) {
     feedbackEl.append(h('div', 'hint', 'Kies een formule die past bij wat je weet of zoekt, en sleep ze naar het blad.'));
@@ -220,13 +235,16 @@ function renderFeedback() {
   if (solvedInfo?.ok) {
     feedbackEl.append(h('div', 'deriv', h('span', 'check', '✓'), h('span', '', `Juist: ${p.askedLabel} = `), h('strong', 'result', solvedInfo.text)));
     sheetEl.classList.add('solved');
-    nextBtn.hidden = false;
     say(`Juist! ${p.askedLabel} is ${solvedInfo.text}.`);
     return;
   }
   if (solvedInfo) {
     feedbackEl.append(h('div', 'wrong-box', 'Dat klopt niet. Past elke formule bij deze situatie?'));
     sheetEl.classList.add('wrong');
+    return;
+  }
+  if (computeMsg) {
+    feedbackEl.append(h('div', 'info-box', ...computeMsg));
     return;
   }
   feedbackEl.append(
@@ -373,12 +391,14 @@ function flip(before: Map<string, DOMRect>, anim: Anim) {
 
 // ---------- Handelingen ----------
 
-function commit(next: State, anim: Anim = {}, msg?: string) {
+function commit(next: State, anim: Anim = {}, msg?: string, after: { computed?: boolean; note?: (string | Node)[] } = {}) {
   history.push(state);
   const before = snapshot();
   anim.from?.forEach((r, k) => before.set(k, r));
   state = next;
   sel = null;
+  computed = !!after.computed;
+  computeMsg = after.note ?? null;
   renderSheet();
   flip(before, anim);
   if (msg) say(msg);
@@ -472,9 +492,56 @@ function undo() {
   const before = snapshot();
   state = prev;
   sel = null;
+  computed = false;
+  computeMsg = null;
   renderSheet();
   flip(before, {});
   say('Stap teruggezet.');
+}
+
+const join = (nodes: Node[]) => nodes.flatMap((n, i) => (i === 0 ? [n] : [i === nodes.length - 1 ? ' en ' : ', ', n]));
+
+/**
+ * Reken uit: elke regel in de vorm "X = enkel bekenden" krijgt haar uitkomst.
+ * Staat X rechts, dan wordt de regel eerst omgedraaid tot "X = …".
+ * Valt er nog niets uit te rekenen, dan zegt de knop waarom.
+ */
+function compute() {
+  if (busy || !state.eqs.length) return;
+  const vals = values();
+  const a = problem().asked;
+  const ready = state.eqs.filter((e) => readySide(e, vals));
+  if (!ready.length) {
+    computed = false;
+    computeMsg = explain();
+    renderFeedback();
+    say(feedbackEl.textContent ?? '');
+    return;
+  }
+  const note = ready.some((e) => e[readySide(e, vals)!][0].atom === a) ? undefined : ['Uitgerekend. Gevraagd is ', symbolNode(a), '.'];
+  const next = state.eqs.map((e) => (readySide(e, vals) === 'r' ? swap(e) : e));
+  if (next.some((e, i) => e !== state.eqs[i])) {
+    commit({ eqs: next }, {}, 'Omgedraaid en uitgerekend.', { computed: true, note });
+  } else {
+    computed = true;
+    computeMsg = note ?? null;
+    renderSheet();
+  }
+}
+
+/** Waarom er nog niets uit te rekenen valt, gekeken naar de regel met het gevraagde. */
+function explain(): (string | Node)[] {
+  const a = problem().asked;
+  const vals = values();
+  const withAsked = state.eqs.filter((e) => [...e.l, ...e.r].some((f) => f.atom === a));
+  if (!withAsked.length) return ['Nog niets uit te rekenen: ', symbolNode(a), ' staat nog niet op het blad.'];
+  const others = (e: Eq) => unknownsIn(e, vals).filter((x) => x !== a);
+  const best = [...withAsked].sort((p, q) => others(p).length - others(q).length)[0];
+  const u = others(best);
+  if (u.length) return ['Nog niet uit te rekenen: ', ...join(u.map(symbolNode)), u.length > 1 ? ' zijn nog onbekend.' : ' is nog onbekend.'];
+  const lone = (['l', 'r'] as Side[]).find((s) => best[s].length === 1 && best[s][0].atom === a);
+  if (lone && best[lone][0].exp > 1) return ['Er staat nog een macht op ', symbolNode(a), '. Sleep ze naar de andere kant van het =.'];
+  return ['Bijna: zet ', symbolNode(a), ' alleen aan één kant van het =.'];
 }
 
 /** Terugvliegen; tot het spookbeeld thuis is, blijft het origineel verborgen. */
@@ -600,6 +667,8 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     sel = null;
     markTargets();
+  } else if (e.key === 'Enter' && !(e.target as HTMLElement).closest('button')) {
+    compute();
   } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel?.kind === 'eq') {
     e.preventDefault();
     deleteEq(sel.eq);
@@ -615,7 +684,8 @@ document.addEventListener('click', (e) => {
 });
 
 undoBtn.onclick = undo;
-clearBtn.onclick = () => state.eqs.length && !busy && commit({ eqs: [] });
+clearBtn.onclick = () => state.eqs.length && !busy && commit({ eqs: [] }, {}, 'Opnieuw begonnen. Stap terug zet alles terug.');
+computeBtn.onclick = compute;
 nextBtn.onclick = () => loadProblem((pIndex + 1) % PROBLEMS.length);
 
 // ---------- Slepen ----------
@@ -636,14 +706,29 @@ function nearest(els: Iterable<HTMLElement>, x: number, y: number): { el: HTMLEl
   return { el: best, d: bestD };
 }
 
-/** Ben je met een blokje van deze kant over het =-teken (en ongeveer op de hoogte van de regel)? */
-function overOtherSide(row: HTMLElement, from: Side, x: number, y: number): boolean {
-  const sign = row.querySelector('.eqsign')!.getBoundingClientRect();
-  const rr = row.getBoundingClientRect();
-  if (y < rr.top - 28 || y > rr.bottom + 28) return false;
-  const cx = sign.left + sign.width / 2;
-  return from === 'l' ? x > cx : x < cx;
+/** Waar het =-teken van een regel staat: alles voorbij die lijn is "de andere kant". */
+const signX = (row: HTMLElement) => {
+  const r = row.querySelector('.eqsign')!.getBoundingClientRect();
+  return r.left + r.width / 2;
+};
+
+/** De helft van het blad aan de overkant tekenen, zodat je ziet dat je er overal mag loslaten. */
+function showZone(row: HTMLElement | null, from: Side | null, hot: boolean) {
+  if (!row || !from) {
+    zoneEl.className = 'side-zone';
+    return;
+  }
+  const sr = sheetEl.getBoundingClientRect();
+  const cx = Math.max(0, Math.min(sr.width, signX(row) - sr.left));
+  zoneEl.style.left = from === 'l' ? `${cx}px` : '0';
+  zoneEl.style.width = from === 'l' ? `${sr.width - cx}px` : `${cx}px`;
+  zoneEl.className = `side-zone on from-${from}${hot ? ' hot' : ''}`;
 }
+
+const setDropHint = (v?: string) => {
+  if (v) document.body.dataset.drop = v;
+  else delete document.body.dataset.drop;
+};
 
 enableDrag(document.body, {
   resolve(ev) {
@@ -684,14 +769,24 @@ enableDrag(document.body, {
     }
     const row = rowEl(spec.eq!);
     const eq = eqById(spec.eq!);
-    if (!row || !eq || !inSheet) return null;
-    if (spec.kind === 'factor') {
-      const m = nearest(row.querySelectorAll<HTMLElement>('.fw.match'), x, y);
-      if (m.el && m.d < radius * 0.7) return { kind: 'factor', el: m.el, fid: m.el.dataset.fid };
-    }
+    if (!row || !eq) return null;
     const from = spec.kind === 'exp' ? spec.side! : sideOf(eq, spec.id)!;
-    if (overOtherSide(row, from, x, y)) return { kind: 'side', el: row.querySelector<HTMLElement>(`.side[data-side="${other(from)}"]`)! };
-    return null;
+    const target = ((): Target | null => {
+      if (!inSheet) return null;
+      if (spec.kind === 'factor') {
+        const m = nearest(row.querySelectorAll<HTMLElement>('.fw.match'), x, y);
+        if (m.el && m.d < radius * 0.7) return { kind: 'factor', el: m.el, fid: m.el.dataset.fid };
+      }
+      // Overal voorbij het =-teken telt, ook onder of boven de formule.
+      const past = from === 'l' ? x > signX(row) : x < signX(row);
+      return past ? { kind: 'side', el: row.querySelector<HTMLElement>(`.side[data-side="${other(from)}"]`)! } : null;
+    })();
+    showZone(row, from, target?.kind === 'side');
+    if (target?.kind === 'side') {
+      if (spec.kind === 'factor') setDropHint(facOf(eq, spec.id)!.exp > 0 ? 'den' : 'num');
+      else setDropHint(eq[from][0].exp > 1 ? 'root' : 'square');
+    } else setDropHint();
+    return target;
   },
   drop(spec, target, ghost, origin) {
     switch (spec.kind) {
@@ -737,6 +832,8 @@ enableDrag(document.body, {
   end() {
     dragging = null;
     invalidNear = null;
+    showZone(null, null, false);
+    setDropHint();
     if (!busy) scrollEl.querySelectorAll('.lifted').forEach((n) => n.classList.remove('lifted'));
     markTargets();
   },
@@ -750,6 +847,8 @@ function loadProblem(i: number) {
   state = { eqs: [] };
   history = [];
   sel = null;
+  computed = false;
+  computeMsg = null;
   renderProblem();
   renderSheet();
 }

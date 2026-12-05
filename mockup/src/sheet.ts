@@ -154,18 +154,33 @@ export function rootBoth(eq: Eq, side: Side): Eq {
 
 export const swap = (eq: Eq): Eq => ({ ...eq, l: eq.r, r: eq.l });
 
+const known = (f: Fac, values: Record<string, number>) => isConst(f.atom) || f.atom in values;
+
 /**
- * Staat het gevraagde alleen links ("V = …") en rechts enkel bekenden? Dan de uitkomst.
+ * Klaar om uit te rekenen: aan één kant staat één onbekende letter alleen, aan de overkant enkel bekenden.
+ * Geeft die kant terug (links eerst), of null.
  */
-export function solvedValue(
-  eq: Eq,
-  asked: string,
-  values: Record<string, number>,
-): { value: number; dim: Dim } | null {
-  if (eq.l.length !== 1 || eq.l[0].atom !== asked || eq.l[0].exp !== 1) return null;
-  if (!eq.r.every((f) => isConst(f.atom) || f.atom in values)) return null;
-  return evaluateMono(
-    eq.r.map((f) => [f.atom, f.exp]),
-    values,
-  );
+export function readySide(eq: Eq, values: Record<string, number>): Side | null {
+  for (const s of heads(eq)) {
+    if (eq[s][0].atom in values) continue;
+    if (eq[other(s)].every((f) => known(f, values))) return s;
+  }
+  return null;
+}
+
+/** De uitkomst van een regel in de vorm "X = enkel bekenden" (X links). */
+export function rowResult(eq: Eq, values: Record<string, number>): { atom: string; value: number; dim: Dim } | null {
+  if (readySide(eq, values) !== 'l') return null;
+  return { atom: eq.l[0].atom, ...evaluateMono(eq.r.map((f) => [f.atom, f.exp]), values) };
+}
+
+/** Staat het gevraagde alleen links ("V = …") en rechts enkel bekenden? Dan de uitkomst. */
+export function solvedValue(eq: Eq, asked: string, values: Record<string, number>): { value: number; dim: Dim } | null {
+  const r = rowResult(eq, values);
+  return r && r.atom === asked ? { value: r.value, dim: r.dim } : null;
+}
+
+/** Onbekende letters in een regel (geen gegevens, geen getallen). */
+export function unknownsIn(eq: Eq, values: Record<string, number>): string[] {
+  return [...new Set([...eq.l, ...eq.r].filter((f) => !known(f, values)).map((f) => f.atom))];
 }

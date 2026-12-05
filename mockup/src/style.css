@@ -157,9 +157,30 @@ button { font: inherit; color: inherit; }
   display: flex;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 1.25rem 1.5rem;
+  padding: 3.1rem 1.5rem 1.25rem;
   scrollbar-width: thin;
 }
+
+/* Stap terug en opnieuw beginnen: linksboven op het blad zelf. */
+.sheet-tools { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 4; display: flex; gap: 0.35rem; }
+.tool {
+  min-height: 2.4rem; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94); font-size: 0.85rem; font-weight: 600; color: var(--sw-deep);
+  cursor: pointer; box-shadow: 0 1px 2px rgba(20, 40, 30, 0.06); white-space: nowrap;
+}
+.tool:hover:not(:disabled) { border-color: #b8c4bc; background: #fff; }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.tool:focus-visible { outline: 3px solid var(--sw-gold); outline-offset: 2px; }
+
+/* Tijdens het slepen van een blokje: de hele helft van het blad voorbij het =-teken is landingszone. */
+.side-zone {
+  position: absolute; top: 0; bottom: 0; pointer-events: none; opacity: 0;
+  background: rgba(54, 107, 82, 0.045); transition: opacity 0.15s, background-color 0.15s;
+}
+.side-zone.on { opacity: 1; }
+.side-zone.from-l { border-left: 2px dashed rgba(54, 107, 82, 0.35); }
+.side-zone.from-r { border-right: 2px dashed rgba(54, 107, 82, 0.35); }
+.side-zone.hot { background: rgba(54, 107, 82, 0.11); }
 .sheet.fade-r .sheet-scroll { mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), transparent); }
 .sheet.fade-l .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem); }
 .sheet.fade-l.fade-r .sheet-scroll { mask-image: linear-gradient(90deg, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
@@ -228,7 +249,8 @@ body.has-sel-factor .side.drop-side { cursor: pointer; }
 .sqrt-handle .sqrt-sign path { stroke: var(--sw-green); stroke-width: 1.8; }
 .pow > sup.exp-handle { margin-top: -0.3em; }
 
-.row-result { display: inline-flex; align-items: center; color: var(--sw-deep); font-weight: 700; white-space: nowrap; animation: rise 0.3s ease-out; }
+.row-result { display: inline-flex; align-items: center; color: var(--muted); white-space: nowrap; animation: rise 0.3s ease-out; }
+.row-result.ok { color: var(--sw-deep); font-weight: 700; }
 .row-result .res { font-family: var(--math); }
 .row-result.wrong .res { color: var(--danger); text-decoration: line-through; text-decoration-thickness: 2px; }
 
@@ -310,14 +332,28 @@ body.drag-formula .tile.given, body.has-pick .tile.given, body.drag-eq .tile.giv
 .ghost.eq { background: #fff; border-radius: 0.7rem; padding: 0.2em 0.4em; }
 .ghost.fw { background: #fff; border-radius: 0.55rem; }
 .ghost.exp-handle { background: #e3efe7; }
+/* Badge op het spookbeeld: wat er aan de overkant met het blokje gebeurt. */
+body[data-drop] #drag-layer .ghost::after {
+  position: absolute; left: 50%; top: calc(100% + 0.35rem); transform: translateX(-50%);
+  padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--sw-green); color: #fff; white-space: nowrap;
+  font: 600 0.8rem/1.4 system-ui, sans-serif; font-style: normal; box-shadow: 0 3px 8px rgba(20, 40, 30, 0.25);
+}
+body[data-drop='den'] #drag-layer .ghost::after { content: '÷ onder de breukstreep'; }
+body[data-drop='num'] #drag-layer .ghost::after { content: '× boven de breukstreep'; }
+body[data-drop='root'] #drag-layer .ghost::after { content: '√ van beide kanten'; }
+body[data-drop='square'] #drag-layer .ghost::after { content: 'beide kanten kwadrateren'; }
 body.drag-out .ghost { box-shadow: 0 14px 34px rgba(194, 69, 61, 0.35) !important; outline: 2px dashed var(--danger); opacity: 0.85; }
 body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 body.drag-eq .list { box-shadow: 0 0 0 3px rgba(194, 69, 61, 0.25), var(--shadow); }
 body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow); }
 
 /* ---------- Voet: terugkoppeling en knoppen ---------- */
-.foot { display: flex; flex-direction: column; gap: 0.45rem; min-height: 0; }
-.feedback { display: flex; flex-direction: column; gap: 0.4rem; min-height: 1.6rem; }
+.foot { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+.feedback { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.info-box {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.25rem;
+  background: #eef2ff; color: #2c3f7c; border-radius: 0.75rem; padding: 0.45rem 0.8rem; animation: rise 0.2s ease-out;
+}
 .fb-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .hint { color: var(--muted); font-size: 0.92rem; padding: 0.15rem 0.2rem; }
 .hint b { color: var(--ink); font-weight: 600; }
@@ -341,14 +377,13 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
   background: #fbeceb; color: #7a2520; border-radius: 0.75rem; padding: 0.45rem 0.8rem;
 }
 .struck { text-decoration: line-through; text-decoration-thickness: 2px; font-family: var(--math); font-size: 1.05rem; }
-.actions { display: flex; gap: 0.5rem; align-items: center; }
-.spacer { flex: 1; }
 .btn {
   min-height: 2.75rem; padding: 0 1rem; border-radius: 0.65rem; border: 1px solid var(--line);
   background: #fff; cursor: pointer; font-weight: 600; color: var(--sw-deep);
 }
 .btn:disabled { opacity: 0.45; cursor: default; }
-.btn.primary { background: var(--sw-green); border-color: var(--sw-green); color: #fff; }
+.btn.primary { background: var(--sw-green); border-color: var(--sw-green); color: #fff; flex: none; }
+#compute { min-width: 8rem; }
 .btn:focus-visible { outline: 3px solid var(--sw-gold); outline-offset: 2px; }
 
 /* ---------- Smal scherm: lade onderaan ---------- */
@@ -369,7 +404,10 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
   .givens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .chip { font-size: 0.82rem; }
   .eq-row { font-size: 1.2em; }
-  .sheet-scroll { padding: 0.75rem 1rem; }
+  .sheet-scroll { padding: 2.9rem 1rem 0.75rem; }
+  .tool { min-height: 2.2rem; padding: 0 0.65rem; font-size: 0.8rem; }
+  .hint { font-size: 0.82rem; }
+  #compute { min-width: 0; }
   .list {
     display: flex; gap: 0.4rem; overflow-x: auto; overflow-y: hidden; padding: 0.45rem; align-items: stretch;
     scroll-snap-type: x proximity;

@@ -62,25 +62,33 @@ test.describe('breed scherm (Chromebook 1366×550), muis', () => {
     await expect(fac(page, 'g', 'r')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/1366-boot-ingeplugd.png` });
 
+    // Reken uit kan nog niet: V staat niet alleen. De knop zegt waarom.
+    await page.locator('#compute').click();
+    await expect(page.locator('.info-box')).toContainText('alleen aan één kant');
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `${SHOTS}/1366-reken-uit-nog-niet.png` });
+
     // Niets valt vanzelf weg: de leerling sleept g op g.
     await mouseDrag(page, fac(page, 'g', 'l'), fac(page, 'g', 'r'));
     await expect(page.locator('#sheet .fw[data-atom="g"]')).toHaveCount(0);
 
-    // ρ over het =-teken: van vermenigvuldigen naar delen.
-    await mouseDrag(page, fac(page, 'rho', 'r'), side(page, 'l'));
+    // ρ naar de andere kant: ergens onder de linkerkant loslaten volstaat (niet op een blokje mikken).
+    const l = await center(side(page, 'l'));
+    await mouseDrag(page, fac(page, 'rho', 'r'), { x: l.x, y: l.y + 90 });
     await expect(fac(page, 'rho', 'l', -1)).toBeVisible();
-    // "m/ρ = V" is nog niet "V = …".
+    // Er verschijnt niets vanzelf; "Reken uit" draait "m/ρ = V" om tot "V = m/ρ" en rekent.
     await expect(page.locator('.row-result')).toHaveCount(0);
     await expect(page.locator('#next')).toBeHidden();
-
-    await row(page).locator('.eqsign').click();
+    await page.locator('#compute').click();
     await page.waitForTimeout(400);
+    await expect(side(page, 'l').locator('.fw[data-atom="V"]')).toBeVisible();
     await expect(page.locator('.row-result')).toContainText('0,100');
     await expect(page.locator('.deriv')).toContainText('Juist');
     await expect(page.locator('#next')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/1366-boot-opgelost.png` });
 
-    await page.keyboard.press('Control+z');
+    // Stap terug (linksboven op het blad) haalt de uitkomst weg en zet de regel terug.
+    await page.locator('#undo').click();
     await expect(page.locator('.row-result')).toHaveCount(0);
     expect(await noPageScroll(page)).toBe(true);
   });
@@ -107,6 +115,7 @@ test.describe('breed scherm (Chromebook 1366×550), muis', () => {
     await page.waitForTimeout(400);
     // v² = g·h·2: de ² naar de overkant is worteltrekken.
     await mouseDrag(page, row(page).locator('.exp-handle'), side(page, 'r'));
+    await page.locator('#compute').click();
     await expect(page.locator('.row-result')).toContainText('15,3');
     await page.screenshot({ path: `${SHOTS}/1366-bal-opgelost.png` });
   });
@@ -148,8 +157,9 @@ test('tussenstanden tijdens het slepen (screenshots om naar te kijken)', async (
       await page.waitForTimeout(800);
     };
   };
-  // Een blokje over het =-teken: de overkant licht op.
-  let release = await hold(fac(page, 'm', 'l'), side(page, 'r'), 'overkant');
+  // Een blokje over het =-teken, onder de formule: de hele overkant licht op, met ÷ op het blokje.
+  const r = await center(side(page, 'r'));
+  let release = await hold(fac(page, 'm', 'l'), { x: r.x, y: r.y + 80 }, 'overkant');
   await page.mouse.move((await center(side(page, 'l'))).x, (await center(side(page, 'l'))).y, { steps: 6 });
   await release();
   // Boven een gelijk blokje: de magneet.
@@ -199,6 +209,7 @@ test.describe('gsm (390×670), tikken', () => {
     await t(fac(page, 'r', 'r', 2), 700);
     await t(row(page).locator('.exp-handle'));
     await t(side(page, 'r'));
+    await t(page.locator('#compute'));
     await expect(page.locator('.row-result')).toContainText('5,55 × 10³');
     await page.screenshot({ path: `${SHOTS}/390-satelliet-opgelost.png` });
     expect(await noPageScroll(page)).toBe(true);
