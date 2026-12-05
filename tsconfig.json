@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["mockup/src", "e2e", "*.ts"]
+  "include": ["src", "mockup/src", "e2e", "*.ts"]
 }
