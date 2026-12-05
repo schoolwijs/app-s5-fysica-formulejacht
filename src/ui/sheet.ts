@@ -6,7 +6,7 @@ import { formula } from '../content/formulas';
 import { plainSymbol, SYMBOLS } from '../content/symbols';
 import { close } from '../engine/evaluate';
 import { atomsOf, type Eq, locate, other, parseEq, type Side } from '../engine/expr';
-import { plugFor } from '../engine/ops';
+import { canNegate, plugFor } from '../engine/ops';
 import {
   type Action,
   type Anim,
@@ -18,11 +18,11 @@ import {
   type Row,
   type Sheet,
 } from '../engine/sheet';
-import { trapWhy } from '../engine/tip';
+import { type Tip, tip as findTip, tipInput, trapWhy } from '../engine/tip';
 import { fmt } from '../engine/units';
 import * as X from '../texts';
 import { type DragSpec, enableDrag, Ghost, type Hooks, motionOK, SPRING, type Target } from './drag';
-import { h, lineNodes, renderEq, type SheetCtx } from './render';
+import { h, lineNodes, renderEq, richText, type SheetCtx } from './render';
 
 export type Verdict = 'ok' | 'wrong' | 'other' | 'none'; // juist gevraagde, fout gevraagde, ander resultaat, niets
 export interface SheetHooks {
@@ -87,6 +87,8 @@ export class SheetView {
   private busy = false;
   private dead = false;
   private shown: Shown | null = null;
+  /** De tip die oplicht, tot de volgende wijziging. */
+  private tip: Tip | null = null;
   private invalidNear: HTMLElement | null = null;
   private toastTimer = 0;
   private n = 0;
@@ -103,6 +105,7 @@ export class SheetView {
   private readonly clearBtn: HTMLButtonElement;
   private readonly computeBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
+  private readonly tipBtn: HTMLButtonElement;
   private readonly newEq: HTMLElement;
   private readonly removeBtn: HTMLButtonElement;
 
@@ -122,6 +125,7 @@ export class SheetView {
     this.clearBtn = $('clear');
     this.computeBtn = $('compute');
     this.nextBtn = $('next');
+    this.tipBtn = $('tip');
     this.feedback.replaceChildren();
 
     this.newEq = h('div', 'new-eq', X.UI.newEq);
@@ -171,6 +175,27 @@ export class SheetView {
     this.act(a, (anim) => ({ flash: anim.added ?? anim.changed }));
   }
 
+  /** De knop Tip: telt als hint (onHint) en toont de tip. */
+  hint(): void {
+    if (this.busy || this.dead) return;
+    this.hooks.onHint?.();
+    this.showTip(findTip(this.state, tipInput(this.problem)));
+  }
+
+  /** Laat oplichten wat je moet slepen (src) en waarheen (dst), met één zin; weg bij de volgende wijziging. */
+  showTip(t: Tip): void {
+    if (this.dead) return;
+    this.tip = t;
+    this.sel = null;
+    this.markTargets();
+    this.applyTip();
+    this.renderFeedback();
+    this.say(X.tipText(t, this.eqById));
+    // Wat oplicht, moet je ook zien: een kaartje onderaan de lijst of een gat rechts buiten beeld.
+    for (const el of document.querySelectorAll<HTMLElement>('[data-tip]'))
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' });
+  }
+
   undo(): void {
     if (this.busy || this.dead) return;
     const prev = this.history.pop();
@@ -179,6 +204,7 @@ export class SheetView {
     this.state = prev;
     this.sel = null;
     this.shown = null;
+    this.tip = null;
     this.render();
     this.flip(before, {});
     this.say(X.LIVE.undo);
@@ -214,6 +240,7 @@ export class SheetView {
     else {
       this.shown = shown;
       this.sel = null;
+      this.tip = null;
       this.render();
     }
     this.say(this.feedbackText());
@@ -280,6 +307,7 @@ export class SheetView {
     fx.from?.forEach((r, k) => before.set(k, r));
     this.state = next;
     this.sel = null;
+    this.tip = null;
     this.shown = opts.shown ?? null;
     this.render();
     this.flip(before, fx);
@@ -398,7 +426,86 @@ export class SheetView {
     this.undoBtn.disabled = this.history.length === 0;
     this.clearBtn.disabled = rows.length === 0;
     this.tools.hidden = this.history.length === 0 && rows.length === 0;
+    this.applyTip();
     this.restoreFocus(focus);
+  }
+
+  /** Zet .tip-hl en data-tip op bron en doel van de huidige tip (en wist de vorige). */
+  private applyTip() {
+    document.querySelectorAll<HTMLElement>('[data-tip], .tip-hl').forEach((el) => {
+      el.removeAttribute('data-tip');
+      el.classList.remove('tip-hl');
+    });
+    const t = this.tip;
+    if (!t || this.dead) return;
+    const mark = (el: Element | null | undefined, role?: 'src' | 'dst') => {
+      if (!(el instanceof HTMLElement)) return;
+      el.classList.add('tip-hl');
+      if (role) el.dataset.tip = role;
+    };
+    const row = (id: string) => this.rowEl(id);
+    const hole = (rowId: string, sym: string) => row(rowId)?.querySelector(`.tile.hole[data-sym="${sym}"]`);
+    const grip = (rowId: string) => row(rowId)?.querySelector('.grip');
+    const across = (rowId: string, side: Side | undefined) => (side ? row(rowId)?.querySelector(`.side[data-side="${other(side)}"]`) : null);
+    switch (t.k) {
+      case 'place':
+      case 'helper':
+        mark(this.cardEl(t.formula), 'src');
+        mark(this.newEq, 'dst');
+        break;
+      case 'plug-card':
+        mark(this.cardEl(t.formula), 'src');
+        mark(hole(t.row, t.hole), 'dst');
+        break;
+      case 'plug-row':
+        mark(grip(t.from), 'src');
+        mark(hole(t.row, t.hole), 'dst');
+        break;
+      case 'algebra': {
+        const a = t.action;
+        const eq = this.eqById(t.row);
+        if (!eq) break;
+        if (a.k === 'moveFactor' || a.k === 'moveTerm') {
+          const id = a.k === 'moveFactor' ? a.fid : a.tid;
+          const el = a.k === 'moveFactor' ? this.fwEl(id) : this.scroll.querySelector(`.term[data-tid="${id}"]`);
+          mark(el, 'src');
+          mark(across(t.row, locate(eq, id)?.side), 'dst');
+        } else if (a.k === 'combine') {
+          // Sleep het blokje dat je als blokje kan grijpen: in een som grijp je de hele term.
+          const inSum = (id: string) => {
+            const l = locate(eq, id);
+            return !!l && eq[l.side].length > 1;
+          };
+          const [src, dst] = inSum(a.a) && !inSum(a.b) ? [a.b, a.a] : [a.a, a.b];
+          mark(this.fwEl(src), 'src');
+          mark(this.fwEl(dst), 'dst');
+        } else if (a.k === 'root') {
+          mark(row(t.row)?.querySelector(`.exp-handle[data-side="${a.side}"]`), 'src');
+          mark(across(t.row, a.side), 'dst');
+        } else if (a.k === 'negate') {
+          const side: Side = canNegate(eq, 'l') ? 'l' : 'r';
+          mark(row(t.row)?.querySelector(`.neg-handle[data-side="${side}"]`), 'src');
+          mark(across(t.row, side), 'dst');
+        }
+        break;
+      }
+      case 'compute':
+        mark(this.computeBtn, 'src');
+        break;
+      case 'wrong':
+        if (t.hasPlugs) {
+          mark(this.undoBtn, 'src');
+          mark(row(t.row));
+        } else mark(grip(t.row), 'src');
+        break;
+      case 'unneeded':
+        mark(grip(t.row), 'src');
+        break;
+      case 'stuck':
+        mark(this.undoBtn, 'src');
+        mark(row(t.row));
+        break;
+    }
   }
 
   /** Is een regel te breed, dan krimpt alles eerst tot 80%; daarna pant het blad. */
@@ -439,7 +546,15 @@ export class SheetView {
     const solved = s?.verdict === 'ok';
     this.nextBtn.hidden = !solved;
     this.computeBtn.hidden = solved;
+    this.tipBtn.hidden = solved;
     this.computeBtn.disabled = this.state.rows.length === 0;
+    if (this.tip) {
+      const box = h('div', 'tip-box', h('span', 'tip-icon', '💡'), h('span', '', ...richText(X.tipText(this.tip, this.eqById))));
+      // Na een fout antwoord blijft de uitleg staan, met de tip eronder.
+      if (s?.verdict === 'wrong') this.feedback.append(h('div', 'wrong-box', this.feedbackText()));
+      this.feedback.append(box);
+      return;
+    }
     if (!this.state.rows.length) {
       this.feedback.append(h('div', 'hint', X.EMPTY));
       return;
@@ -503,6 +618,12 @@ export class SheetView {
     }
   }
 
+  /** Zegt de tip net dat dit blokje naar de overkant moet? Dan trekt de magneet van gelijke blokjes niet. */
+  private tipMoves(fid: string): boolean {
+    const t = this.tip;
+    return t?.k === 'algebra' && t.action.k === 'moveFactor' && t.action.fid === fid;
+  }
+
   /** De kant waar een gekozen blokje, term of greep staat. */
   private sideOfSel(src: Sel): Side | null {
     if (!src || src.kind === 'card' || src.kind === 'eq') return null;
@@ -536,7 +657,7 @@ export class SheetView {
       row?.querySelector(`.side[data-side="${other(side)}"]`)?.classList.add('drop-side', 'valid');
       if (src.kind === 'factor') {
         const f = locate(eq, src.fid)?.factor;
-        if (f?.k === 'atom')
+        if (f?.k === 'atom' && !this.tipMoves(src.fid))
           row?.querySelectorAll<HTMLElement>(`.fw[data-atom="${f.atom}"]:not([data-nested])`).forEach((fw) => {
             if (fw.dataset.fid !== src.fid) fw.classList.add('match', 'valid');
           });
@@ -963,7 +1084,7 @@ export class SheetView {
     const past = from === 'l' ? x > sx : x < sx;
     let target: Target | null = null;
     if (inSheet) {
-      if (spec.kind === 'factor') {
+      if (spec.kind === 'factor' && !this.tipMoves(spec.id)) {
         const m = nearestIn(view, row.querySelectorAll<HTMLElement>('.fw.match'), x, y);
         if (m.el && m.d < radius * 0.7) target = { kind: 'factor', el: m.el, fid: m.el.dataset.fid, past };
       }

@@ -86,3 +86,28 @@ export async function tabTo(page: Page, target: Locator, max = 300) {
   }
   throw new Error(`tabTo: geen focus op ${target}`);
 }
+
+/**
+ * Volg de tips tot Reken uit (hoogstens 40 keer): klik Tip (tenzij click false), en doe wat oplicht:
+ * zonder doel klik je de bron, anders sleep je de bron naar het doel.
+ */
+export async function followTips(page: Page, opts: { click?: boolean; beforeCompute?: () => Promise<void> } = {}) {
+  const click = opts.click ?? true;
+  for (let i = 0; i < 40; i++) {
+    if (click) await page.locator('#tip').click();
+    await page.waitForTimeout(150);
+    const src = page.locator('[data-tip="src"]').first();
+    const dst = page.locator('[data-tip="dst"]').first();
+    if (!(await src.count())) throw new Error('followTips: er licht niets op');
+    if (await dst.count()) {
+      await mouseDrag(page, src, dst);
+      continue;
+    }
+    const isCompute = await src.evaluate((el) => el.id === 'compute');
+    if (isCompute) await opts.beforeCompute?.();
+    await src.click();
+    await page.waitForTimeout(500);
+    if (isCompute) return;
+  }
+  throw new Error('followTips: na 40 tips nog niet klaar');
+}

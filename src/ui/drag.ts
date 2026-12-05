@@ -64,7 +64,9 @@ export class Ghost {
       n.removeAttribute('role');
     }
     el.classList.add('ghost');
-    el.classList.remove('picked', 'lifted', 'selected', 'hot', 'match', 'valid');
+    el.classList.remove('picked', 'lifted', 'selected', 'hot', 'match', 'valid', 'tip-hl');
+    el.querySelectorAll('[data-tip], .tip-hl').forEach((n) => n.classList.remove('tip-hl'));
+    for (const n of [el, ...el.querySelectorAll<HTMLElement>('[data-tip]')]) n.removeAttribute('data-tip');
     el.style.width = `${r.width}px`;
     el.style.height = `${r.height}px`;
     document.getElementById('drag-layer')!.append(el);

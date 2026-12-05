@@ -2,8 +2,11 @@
 // Een tekst is een lijst stukken: gewone tekst of een symbool. Zo tekent de UI symbolen met hun index
 // (F met "res" eronder), en kan dezelfde tekst ook als platte tekst naar #live.
 
+import { formula } from './content/formulas';
 import { plainSymbol, SYMBOLS } from './content/symbols';
-import type { Why } from './engine/sheet';
+import { atomsOf, type Eq, isConst, locate } from './engine/expr';
+import type { Action, Why } from './engine/sheet';
+import type { Tip } from './engine/tip';
 
 export type Seg = string | { sym: string };
 export type Line = Seg[];
@@ -87,6 +90,70 @@ export const otherResult = (asked: string): Line => ['Uitgerekend. Gevraagd is '
 export const juist = (askedLabel: string, result: string): string => `Juist: ${askedLabel} = ${result}`;
 export const fout = (trap: string | null): string =>
   `Dat klopt niet. ${trap ?? 'Past elke formule bij deze situatie?'} Tip helpt je verder.`;
+
+// ---------- Tip ----------
+
+const UNDO_STEP = ' Zet die stap terug met Stap terug.';
+const WIPE = ' Wis ze: sleep ze van het blad.';
+
+function algebraText(a: Action, eq: Eq | undefined): string {
+  if (a.k === 'negate') return 'Sleep het minteken naar de andere kant.';
+  if (!eq) return '';
+  const word = (id: string) => {
+    const f = locate(eq, id)?.factor;
+    return f?.k === 'atom' ? plainSymbol(f.atom) : 'de haakjes';
+  };
+  switch (a.k) {
+    case 'moveFactor': {
+      const f = locate(eq, a.fid)?.factor;
+      if (f?.k === 'group') return 'Breng de haakjes naar de andere kant van het =.';
+      return `Breng ${word(a.fid)} naar de andere kant van het =.`;
+    }
+    case 'moveTerm': {
+      const t = locate(eq, a.tid)?.term;
+      const atoms = t ? atomsOf([t]) : [];
+      // De eerste letter van de term (een getal zegt weinig: "de term met 2").
+      const x = atoms.find((at) => !isConst(at.atom)) ?? atoms[0];
+      return `Breng de term met ${x ? plainSymbol(x.atom) : '…'} naar de andere kant van het =.`;
+    }
+    case 'combine': {
+      const x = word(a.a);
+      const same = locate(eq, a.a)?.term.id === locate(eq, a.b)?.term.id;
+      return same ? `${x} staat twee keer in dezelfde term: sleep ${x} op ${x}.` : `${x} staat aan beide kanten: sleep ${x} op ${x}.`;
+    }
+    case 'root': {
+      const f = eq[a.side][0]?.facs[0];
+      return `Sleep de macht van ${f?.k === 'atom' ? plainSymbol(f.atom) : 'de haakjes'} naar de andere kant.`;
+    }
+    default:
+      return '';
+  }
+}
+
+/** De zin bij een tip (ontwerp, tabel "Tips"). */
+export function tipText(t: Tip, eq: (row: string) => Eq | undefined): string {
+  const name = (id: string) => formula(id).name;
+  switch (t.k) {
+    case 'place':
+      return `Zet ${name(t.formula)} op het blad.`;
+    case 'helper':
+      return `Zet ${name(t.formula)} op het blad. Vorm deze formule om tot ${plainSymbol(t.atom)} = …`;
+    case 'plug-card':
+      return `Sleep ${name(t.formula)} op het gat ${plainSymbol(t.hole)}.`;
+    case 'plug-row':
+      return `Sleep deze formule aan ⠿ op het gat ${plainSymbol(t.hole)}.`;
+    case 'algebra':
+      return algebraText(t.action, eq(t.row));
+    case 'compute':
+      return 'Druk op Reken uit.';
+    case 'wrong':
+      return (t.why ?? 'Deze formule klopt niet in deze situatie.') + (t.hasPlugs ? UNDO_STEP : WIPE);
+    case 'unneeded':
+      return 'Deze formule heb je hier niet nodig.' + WIPE;
+    case 'stuck':
+      return 'Deze weg loopt dood. Zet een stap terug met Stap terug.';
+  }
+}
 
 // ---------- Hulp onder het blad ----------
 

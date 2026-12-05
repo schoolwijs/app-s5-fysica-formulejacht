@@ -61,6 +61,7 @@ function wire() {
   $('undo').addEventListener('click', () => current?.undo());
   $('clear').addEventListener('click', () => current?.clear());
   $('compute').addEventListener('click', () => current?.compute());
+  $('tip').addEventListener('click', () => current?.hint());
 }
 
 /** Toont één vraagstuk: vult #problem, #list en #sheet, met een nieuw blad. */
