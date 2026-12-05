@@ -77,3 +77,12 @@ export async function tapCard(page: Page, id: string, target: Locator | 'new') {
     await tap(page, (await empty.count()) ? empty : page.locator('.new-eq'));
   } else await tap(page, target);
 }
+
+/** Druk Tab (hoogstens max keer) tot het element de focus heeft. */
+export async function tabTo(page: Page, target: Locator, max = 300) {
+  for (let i = 0; i < max; i++) {
+    if (await target.evaluate((el) => el === document.activeElement, undefined, { timeout: 2000 }).catch(() => false)) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error(`tabTo: geen focus op ${target}`);
+}

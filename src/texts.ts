@@ -112,6 +112,22 @@ export const UI = {
   cardLabel: (name: string) => `${name}. Kies om op het blad te zetten.`,
 };
 
+// ---------- Toetsenbord en schermlezer: labels ----------
+
+export const A11Y = {
+  grip: (f: string) => `Formule ${f}. Kies om in een gat te pluggen, of druk Delete om te wissen.`,
+  side: (side: 'l' | 'r') => (side === 'l' ? 'Linkerkant van het =' : 'Rechterkant van het ='),
+  sign: 'Is gelijk aan. Kies om links en rechts te wisselen.',
+  given: (sym: string, value: string) => `${sym} = ${value}, gegeven`,
+  hole: (sym: string, label: string, asked: boolean) => `${sym}, ${label}, ${asked ? 'gevraagd' : 'onbekend'}`,
+  number: (n: string) => `het getal ${n}`,
+  power: (base: string, exp: string) => `${base}, tot de macht ${exp}`,
+  group: (inner: string) => `haakjes: ${inner}`,
+  term: (t: string) => `term ${t}`,
+  exp: 'Macht van deze kant. Kies, en kies dan de andere kant.',
+  neg: 'Minteken van deze kant. Kies, en kies dan de andere kant.',
+};
+
 // ---------- aria-live ----------
 
 export const LIVE = {

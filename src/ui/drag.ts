@@ -58,9 +58,11 @@ export class Ghost {
     const cs = getComputedStyle(from);
     el.style.fontSize = cs.fontSize;
     el.style.fontFamily = cs.fontFamily;
-    el.removeAttribute('id');
-    el.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-    el.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
+    for (const n of [el, ...el.querySelectorAll<HTMLElement>('[id], [tabindex], [role]')]) {
+      n.removeAttribute('id');
+      n.removeAttribute('tabindex');
+      n.removeAttribute('role');
+    }
     el.classList.add('ghost');
     el.classList.remove('picked', 'lifted', 'selected', 'hot', 'match', 'valid');
     el.style.width = `${r.width}px`;

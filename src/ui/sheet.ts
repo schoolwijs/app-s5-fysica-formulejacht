@@ -125,6 +125,8 @@ export class SheetView {
     this.feedback.replaceChildren();
 
     this.newEq = h('div', 'new-eq', X.UI.newEq);
+    this.newEq.tabIndex = 0;
+    this.newEq.setAttribute('role', 'button');
     root.append(this.newEq);
     this.removeBtn = h('button', 'remove-btn', X.UI.removeEq) as HTMLButtonElement;
     this.removeBtn.type = 'button';
@@ -151,6 +153,10 @@ export class SheetView {
       }
     });
     this.on(window, 'resize', () => this.render());
+    // Wie met Tab door het blad of de lijst gaat, ziet altijd waar de focus staat.
+    const reveal = (e: Event) => (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    this.on(root, 'focusin', reveal);
+    this.on(list, 'focusin', reveal);
     this.off.push(enableDrag([list, root], this.dragHooks()));
     this.render();
   }
@@ -330,8 +336,34 @@ export class SheetView {
 
   // ---------- Tekenen ----------
 
+  /** Waar de focus in het blad staat, als selector die ook na het hertekenen klopt. */
+  private focusKey(): { sel: string; row: string } | null {
+    const a = document.activeElement as HTMLElement | null;
+    if (!a || !this.scroll.contains(a)) return null;
+    const row = this.rowOf(a);
+    const fw = a.closest<HTMLElement>('.fw');
+    const kind = ['side', 'exp-handle', 'neg-handle', 'grip', 'eqsign'].find((c) => a.classList.contains(c));
+    let sel = '';
+    if (a.matches('.f') && fw) sel = `.fw[data-fid="${fw.dataset.fid}"] > .f`;
+    else if (a.matches('.fw')) sel = `.fw[data-fid="${a.dataset.fid}"]`;
+    else if (a.matches('.term')) sel = `.term[data-tid="${a.dataset.tid}"]`;
+    else if (kind) sel = `.${kind}[data-eq="${a.dataset.eq}"]` + (a.dataset.side ? `[data-side="${a.dataset.side}"]` : '');
+    return { sel, row };
+  }
+
+  /** Na het hertekenen: de focus terug op hetzelfde blok, anders op de greep van die regel. */
+  private restoreFocus(k: { sel: string; row: string } | null) {
+    if (!k) return;
+    const el =
+      (k.sel ? this.scroll.querySelector<HTMLElement>(k.sel) : null) ??
+      this.rowEl(k.row)?.querySelector<HTMLElement>('.grip') ??
+      this.scroll.querySelector<HTMLElement>('.grip');
+    el?.focus({ preventScroll: true });
+  }
+
   private render() {
     if (this.dead) return;
+    const focus = this.focusKey();
     const rows = this.state.rows;
     this.root.classList.remove('solved', 'wrong');
     if (!rows.length) {
@@ -366,6 +398,7 @@ export class SheetView {
     this.undoBtn.disabled = this.history.length === 0;
     this.clearBtn.disabled = rows.length === 0;
     this.tools.hidden = this.history.length === 0 && rows.length === 0;
+    this.restoreFocus(focus);
   }
 
   /** Is een regel te breed, dan krimpt alles eerst tot 80%; daarna pant het blad. */
@@ -500,12 +533,12 @@ export class SheetView {
     if (src && side && src.kind !== 'card' && src.kind !== 'eq') {
       const eq = this.eqById(src.eq)!;
       const row = this.rowEl(src.eq);
-      row?.querySelector(`.side[data-side="${other(side)}"]`)?.classList.add('drop-side');
+      row?.querySelector(`.side[data-side="${other(side)}"]`)?.classList.add('drop-side', 'valid');
       if (src.kind === 'factor') {
         const f = locate(eq, src.fid)?.factor;
         if (f?.k === 'atom')
           row?.querySelectorAll<HTMLElement>(`.fw[data-atom="${f.atom}"]:not([data-nested])`).forEach((fw) => {
-            if (fw.dataset.fid !== src.fid) fw.classList.add('match');
+            if (fw.dataset.fid !== src.fid) fw.classList.add('match', 'valid');
           });
         if (!drag) this.fwEl(src.fid)?.classList.add('selected');
       }
@@ -514,7 +547,10 @@ export class SheetView {
       if (!drag && src.kind === 'neg') row?.querySelector(`.neg-handle[data-side="${src.side}"]`)?.classList.add('selected');
     }
     const picked = this.sel?.kind === 'card' ? this.sel.id : null;
-    this.list.querySelectorAll<HTMLElement>('.card').forEach((c) => c.classList.toggle('picked', c.dataset.formula === picked));
+    this.list.querySelectorAll<HTMLElement>('.card').forEach((c) => {
+      c.classList.toggle('picked', c.dataset.formula === picked);
+      c.classList.toggle('selected', c.dataset.formula === picked);
+    });
     document.body.classList.toggle('has-pick', !!picked);
     document.body.classList.toggle('has-sel-factor', !!side && !drag);
     this.root.classList.toggle('accepting', src?.kind === 'card' && !this.state.rows.length);
@@ -798,13 +834,21 @@ export class SheetView {
   }
 
   private onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement;
+    // Enter of spatie op een blok, greep, kant of gat: tikken.
+    const pseudo = t.closest?.<HTMLElement>('[role="button"]:not(button)');
+    if ((e.key === 'Enter' || e.key === ' ') && pseudo && (this.root.contains(pseudo) || this.list.contains(pseudo))) {
+      e.preventDefault();
+      if (!e.repeat) pseudo.click();
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       this.undo();
     } else if (e.key === 'Escape') {
       this.sel = null;
       this.markTargets();
-    } else if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement).closest('button')) {
+    } else if (e.key === 'Enter' && !e.repeat && !this.sel && !t.closest?.('button, [role="button"], a, input, textarea, select')) {
       this.compute();
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && this.sel?.kind === 'eq') {
       e.preventDefault();

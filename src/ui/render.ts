@@ -5,12 +5,12 @@
 //   2           → onder √;
 //   3           → onder ∛.
 
-import { SYMBOLS } from '../content/symbols';
+import { plainSymbol, SYMBOLS } from '../content/symbols';
 import type { Values } from '../engine/evaluate';
 import type { Eq, Factor, Side, Term } from '../engine/expr';
 import { canNegate, canRoot } from '../engine/ops';
 import { fmtGiven } from '../engine/units';
-import { type Line, UI } from '../texts';
+import { A11Y, type Line, UI } from '../texts';
 
 export function h(tag: string, cls?: string, ...kids: (Node | string)[]): HTMLElement {
   const el = document.createElement(tag);
@@ -32,6 +32,32 @@ export function symbolNode(atom: string): HTMLElement {
 export const lineNodes = (line: Line): (string | Node)[] => line.map((s) => (typeof s === 'string' ? s : symbolNode(s.sym)));
 
 const op = (t: string) => h('span', 'op', t);
+
+/** Focusbaar met het toetsenbord: Enter of spatie is tikken. */
+function focusable(el: HTMLElement, label: string) {
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', label);
+}
+
+// ---------- Platte tekst (voor labels) ----------
+
+function plainFactor(f: Factor): string {
+  const base = f.k === 'group' ? `(${plainTerms(f.terms)})` : plainSymbol(f.atom);
+  return f.exp === 1 ? base : `${base}^${f.exp < 0 ? '-' : ''}${expText(f.exp)}`;
+}
+function plainTerms(terms: Term[]): string {
+  if (!terms.length) return '0';
+  return terms
+    .map((t, i) => {
+      const body = t.facs.length ? t.facs.map(plainFactor).join(' · ') : '1';
+      if (i === 0) return (t.sign === -1 ? '−' : '') + body;
+      return (t.sign === -1 ? ' − ' : ' + ') + body;
+    })
+    .join('');
+}
+/** Een vergelijking als platte tekst: "F_A = ρ · V · g". */
+export const plainEq = (eq: Eq): string => `${plainTerms(eq.l)} = ${plainTerms(eq.r)}`;
 
 function radicalSign(): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -77,8 +103,11 @@ interface Opts {
 }
 
 function renderAtom(atom: string, ctx: SheetCtx | null): HTMLElement {
-  if (atom.startsWith('#')) return h('span', ctx ? 'f plain num' : 'num', atom.slice(1).replace('.', ','));
-  if (atom === 'pi') return h('span', ctx ? 'f plain pi' : 'sym pi', 'π');
+  if (atom.startsWith('#') || atom === 'pi') {
+    const el = atom === 'pi' ? h('span', ctx ? 'f plain pi' : 'sym pi', 'π') : h('span', ctx ? 'f plain num' : 'num', atom.slice(1).replace('.', ','));
+    if (ctx) el.setAttribute('aria-label', A11Y.number(plainSymbol(atom)));
+    return el;
+  }
   if (!ctx) return symbolNode(atom);
   const info = SYMBOLS[atom];
   if (atom in ctx.givens) {
@@ -86,11 +115,13 @@ function renderAtom(atom: string, ctx: SheetCtx | null): HTMLElement {
     const unit = info?.unit ?? '';
     const tile = h('span', 'f tile given', h('span', 'tile-sym', symbolNode(atom)), h('span', 'tile-val', val, h('span', 'unit', unit)));
     tile.title = `${info?.label ?? atom}: ${val}${unit ? ' ' + unit : ''}`;
+    tile.setAttribute('aria-label', A11Y.given(plainSymbol(atom), `${val}${unit ? ' ' + unit : ''}`));
     return tile;
   }
   const hole = h('span', 'f tile hole' + (atom === ctx.asked ? ' asked' : ''), symbolNode(atom));
   hole.dataset.sym = atom;
   hole.title = info?.label ?? atom;
+  hole.setAttribute('aria-label', A11Y.hole(plainSymbol(atom), info?.label ?? atom, atom === ctx.asked));
   return hole;
 }
 
@@ -99,6 +130,7 @@ function handleAttrs(el: HTMLElement, o: Opts) {
   el.dataset.eq = o.eq.id;
   el.dataset.side = o.side;
   el.title = UI.expTitle;
+  focusable(el, A11Y.exp);
 }
 
 /** Eén factor met de macht die hier getoond wordt ("1" = geen macht). */
@@ -120,6 +152,12 @@ function renderFactor(f: Factor, shown: string, o: Opts, parens = true): HTMLEle
   fw.dataset.fk = f.id;
   if (f.k === 'atom') fw.dataset.atom = f.atom;
   if (o.nested) fw.dataset.nested = '';
+  // Toetsenbord: een bovenste groep als geheel; bij een atoom de tegel zelf (ook een gat in een groep).
+  if (f.k === 'group' && !o.nested) focusable(fw, A11Y.group(plainFactor(f)));
+  if (f.k === 'atom' && (!o.nested || base.classList.contains('hole'))) {
+    const label = base.getAttribute('aria-label') ?? plainSymbol(f.atom);
+    focusable(base, shown === '1' ? label : A11Y.power(label, shown));
+  }
   return fw;
 }
 
@@ -175,6 +213,7 @@ function renderTerm(t: Term, i: number, o: Opts, negHandle: boolean): HTMLElemen
       s.dataset.eq = o.eq.id;
       s.dataset.side = o.side;
       s.title = UI.negTitle;
+      focusable(s, A11Y.neg);
     }
     el.append(s);
   }
@@ -205,7 +244,12 @@ function renderTerms(terms: Term[], o: Opts, top: boolean): HTMLElement {
     return el;
   }
   const neg = top && !!o.ctx && canNegate(o.eq, o.side);
-  terms.forEach((t, i) => el.append(renderTerm(t, i, o, neg && i === 0)));
+  terms.forEach((t, i) => {
+    const te = renderTerm(t, i, o, neg && i === 0);
+    // In een som is de term het blok dat je kiest.
+    if (top && o.ctx && terms.length > 1) focusable(te, A11Y.term(plainTerms([{ ...t, sign: 1 }])));
+    el.append(te);
+  });
   return el;
 }
 
@@ -216,6 +260,7 @@ function renderSide(eq: Eq, side: Side, ctx: SheetCtx | null): HTMLElement {
     el.dataset.eq = eq.id;
     el.dataset.side = side;
     el.dataset.terms = String(eq[side].length);
+    focusable(el, A11Y.side(side));
   }
   return el;
 }
@@ -224,11 +269,13 @@ function renderRow(eq: Eq, ctx: SheetCtx): HTMLElement {
   const grip = h('span', 'grip', '⠿');
   grip.dataset.eq = eq.id;
   grip.title = UI.gripTitle;
+  focusable(grip, A11Y.grip(plainEq(eq)));
   const sign = h('button', 'eqsign', '=') as HTMLButtonElement;
   sign.type = 'button';
   sign.dataset.eq = eq.id;
   sign.dataset.fk = `${eq.id}-sign`;
   sign.title = UI.signTitle;
+  sign.setAttribute('aria-label', A11Y.sign);
   const e = h('span', 'eq', renderSide(eq, 'l', ctx), sign, renderSide(eq, 'r', ctx));
   const row = h('div', 'eq-row', grip, e);
   row.dataset.eq = eq.id;

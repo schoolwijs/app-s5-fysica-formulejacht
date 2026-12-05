@@ -280,7 +280,8 @@ body.has-sel-factor .side.drop-side { cursor: pointer; }
   border: 2px dashed var(--green); color: var(--green); background: rgba(253, 252, 248, 0.92);
   font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
 }
-body.drag-formula .sheet:not(.empty) .new-eq, body.has-pick .sheet:not(.empty) .new-eq { display: inline-flex; }
+/* Een gekozen kaartje (tikken of toetsenbord) kan altijd naar een nieuwe regel, ook op een leeg blad. */
+body.drag-formula .sheet:not(.empty) .new-eq, body.has-pick .new-eq { display: inline-flex; }
 .new-eq.hot { background: #e6f3eb; transform: translateX(-50%) scale(1.06); box-shadow: 0 4px 14px rgba(54, 107, 82, 0.25); }
 .sheet:has(.new-eq.hot) { box-shadow: 0 0 0 3px rgba(54, 107, 82, 0.45), var(--shadow); }
 
@@ -446,3 +447,27 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
 /* Wat net veranderde, licht even op. */
 .just-added { animation: flash 0.9s ease-out; }
 @keyframes flash { from { box-shadow: 0 0 0 4px rgba(226, 167, 46, 0.45); } to { box-shadow: 0 0 0 4px rgba(226, 167, 46, 0); } }
+
+/* ---------- Toetsenbord ---------- */
+#sheet [role='button']:focus-visible, .new-eq:focus-visible {
+  outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 0.5rem;
+}
+.side:focus-visible { outline-offset: 4px; }
+.side.valid { cursor: pointer; }
+
+/* ---------- Touch: doelen van minstens 44px ---------- */
+@media (pointer: coarse) {
+  .tile, .grip, .tool, .eqsign, .btn, .remove-btn, .new-eq, .card { min-height: 2.75rem; }
+  .grip { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; }
+  /* De handvatten blijven klein in beeld, maar zijn groter om te raken. */
+  #sheet-scroll .exp-handle, #sheet-scroll .neg-handle { position: relative; }
+  #sheet-scroll .exp-handle::after, #sheet-scroll .neg-handle::after { content: ''; position: absolute; inset: -0.6rem; }
+}
+
+/* ---------- Minder animatie (systeem of Schoolwijs) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *,
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::before,
+html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { animation: none !important; transition: none !important; }
