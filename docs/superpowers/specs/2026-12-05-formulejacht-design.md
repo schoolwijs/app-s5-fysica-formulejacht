@@ -1,441 +1,372 @@
-# Formulejacht — fysica-vraagstukken als substitutie (Schoolwijs-app, 3e graad: 5e en 6e middelbaar)
+# Formulejacht — fysica-vraagstukken als formules in elkaar pluggen (Schoolwijs-app, 5e en 6e middelbaar)
 
-> **Volgorde (gevraagd door de gebruiker):** eerst een klikbare mockup om op de ervaring te itereren
-> (Fase A hieronder). Pas als die goed aanvoelt, volgt de volledige bouw (Fase B, de rest van dit document).
-
-## Fase A — klikbare mockup (eerst)
-
-**Doel:** voelen en bijschaven hoe slepen, ploepen, eruit halen en pannen aanvoelen op laptop, iPad
-en gsm, voor er een echte rekenmotor en ±30 vraagstukken komen.
-
-**Echt in de mockup:**
-- de layout: breed (vraagstuk, blad, formulelijst rechts) en gsm (lade onderaan)
-- de digibordschaal
-- tegels met symbool, waarde en eenheid; gaten; het gevraagde in goud
-- slepen met pointer events: drempel, spookbeeld, magneet naar het dichtste geldige gat, ploep-animatie
-  (FLIP), terugkaatsen
-- de richting van de veeg beslist tussen scrollen en slepen
-- tikken: eerst de formule, dan het gat
-- een substitutieblokje eruit slepen of "Haal eruit", "stap terug"
-- het blad pant horizontaal, met automatisch pannen aan de rand tijdens het slepen
-- "→ s = waarde" bij één onbekende; ✓ met afleiding; de melding bij een fout antwoord
-- m schrappen ("valt weg")
-
-**Nep in de mockup:**
-- **Omvormen:** een handgeschreven tabel (formule × symbool → uitdrukking) in plaats van een algebramotor.
-- **Rekenen:** een kleine evaluator met vaste eenheidsstrings per uitkomst.
-- **Weggelaten:** geen Tip, geen SDK, geen storage, geen reeks of mijlpalen, toetsenbord enkel basaal.
-
-**Inhoud:** 3 vraagstukken en ±12 formules in de statische lijst, met afleiders uit andere thema's:
-1. **Boot (Archimedes):** 3 formules; drijven als situatieformule.
-2. **Vallende bal (energie):** m valt weg; E_k = E_p als situatieformule, plus een fout spoor via een
-   verkeerde formule.
-3. **Satelliet (gravitatie + ECB):** een lange formule met grote getallen, om het pannen op de gsm te testen.
-
-**Stack:** al in de gekozen stack (Vite + TS, `mockup/`-pagina).
-
-**Uitproberen:**
-- `npm run dev -- --host`, zodat de mockup ook op een iPad of gsm op hetzelfde wifi opent.
-- Daarnaast een gebouwde versie in één bestand als privé Claude-artifact, te openen op elk toestel.
-
-**Itereren:** de gebruiker probeert, geeft feedback (timing, magneetstraal, look, layout), ik pas aan.
-
-**Daarna:** de mockup is wegwerp. Of de sleep- en weergavelaag naar de echte bouw meegaat, beslissen we
-expliciet na de iteraties.
-
-**Verificatie Fase A:**
-- `npm run build` slaagt.
-- Een Playwright-rooktest sleept en lost elk van de 3 vraagstukken op met muis en met touch-emulatie,
-  op 1366×550 en 390×670.
-- Screenshots van die schermmaten.
-- De gebruiker test zelf op een echte iPad of Chromebook.
-
-**Inschatting:** de mockup is ongeveer een kwart van het werk. De rest van Fase B:
-- de echte rekenmotor (omvormen, eenheden, schrappen, zoeken voor de Tip)
-- ±30 sjablonen met antwoordfuncties en tests
-- toetsenbord en toegankelijkheid
-- de Schoolwijs-koppeling (evidence, storage, mijlpalen, begeleide les)
-- tests op de vijf schermmaten
-
----
-
-# Fase B — volledige bouw
+> **Stand:** Fase A (mockup) is afgerond en goedgekeurd ("ok voor de mockup", versie 3 op
+> https://app.paradev.com/page/formulejacht-mockup-em2vml, code in `mockup/`). Dit document beschrijft Fase B,
+> de volledige app, met alles wat de mockup veranderde. Waar de mockup en dit document verschillen, wint dit document.
 
 ## Context
 Inzicht van de gebruiker: fysica-oefeningen zijn "formules in elkaar pluggen". Vanuit de gegevens kies je
-een formule en substitueer je gericht tot enkel het gevraagde onbekend is. Eigenlijk is dat een zoekboom,
-maar dat weet de leerling niet en hij krijgt die boom ook **nooit** te zien.
+een formule, en je substitueert en vormt om tot enkel het gevraagde onbekend is. Eigenlijk is dat een zoekboom,
+maar de leerling krijgt die boom **nooit** te zien.
 
-De app maakt precies die handeling tastbaar. Links staan het vraagstuk en de gegevens, rechts een vaste
-formulelijst. De leerling sleept formules op een leeg blad en de bekende waarden vullen zich in, met eenheden.
-Een formule op een onbekende "ploepen" substitueert ze: er ontstaat een nieuwe formule en die wordt opnieuw
-uitgerekend. Dat gaat door tot het juiste antwoord. Het omvormen doet de app; de leerling kiest alleen.
-De sleepervaring moet "pico bello" zijn.
+De app maakt die handeling tastbaar:
+- Links staan het vraagstuk en de gegevens, rechts een vaste formulelijst.
+- De leerling sleept formules op een blad; de bekende waarden vullen zich in, met eenheden.
+- Een formule in een gat "ploepen" substitueert ze.
+- **De leerling vormt zelf om door te slepen**: termen en factoren naar de andere kant, wegdelen, worteltrekken.
+- Op "Reken uit" rekent de app een regel "gevraagde = enkel bekenden" uit.
 
-De gebruiker is ook de ontwikkelaar van Schoolwijs. De app volgt de regels uit
+De sleepervaring moet "pico bello" zijn. De gebruiker is ook de ontwikkelaar van Schoolwijs; de app volgt
 https://www.schoolwijs.be/llms.txt.
 
+## Wat de mockup veranderde (beslissingen van de gebruiker)
+- **Zelf omvormen.** Eerst vormde de app om en schrapte ze vanzelf. Nu doet de leerling dat, door te slepen. Er gebeurt niets automatisch.
+- **Geen situatieformules.** "Drijven: F_A = F_z" en dergelijke zijn weg.
+  - Een formule mag in een gat zodra de eenheid klopt: F_z = m·g gaat rechtstreeks op F_A.
+  - Of die gelijkstelling hier geldt, is het fysica-oordeel van de leerling.
+  - Een verkeerde keuze levert een fout antwoord op.
+- **Meer formules op het blad.** Een tweede formule zet je als aparte regel neer, vormt ze om tot "X = …", en sleept de hele regel in een gat.
+  - E_p = m·g·h rechtstreeks op m slepen mag niet ("te gemakkelijk"): J is geen kg.
+- **Opgelost** is het pas na "Reken uit", bij een regel "gevraagde = enkel bekenden".
+  - De app toont geen afleiding en geen tussenwaarden vanzelf.
+- **Naar de andere kant** slepen: loslaten mag overal voorbij het =-teken van die regel, ook onder of boven de formule.
+- **"Stap terug" en "Begin opnieuw"** staan linksboven op het blad.
+- **"Reken uit"** is een knop:
+  - Hij draait "m/ρ = V" zelf om tot "V = m/ρ".
+  - Kan hij nog niet rekenen, dan zegt hij waarom.
+- **Sommen komen meteen in v1** (keuze van de gebruiker, zie "Sommen"). De gebaren daarvoor ontwerp ik zelf. Ze zijn niet in de mockup uitgeprobeerd.
+
 ## Doelen, niet-doelen, anti-doelen
-- **Doelen:** de sleep-en-substitutie-ervaring werkt vlekkeloos met muis, touch (iPad, Chromebook),
-  tikken en toetsenbord; circa 30 vraagstukken gekoppeld aan de eindtermen; voldoet aan alle Schoolwijs-regels.
+- **Doelen:**
+  - De sleep-, omvorm- en pluggervaring werkt vlekkeloos met muis, touch (iPad, Chromebook), tikken en toetsenbord.
+  - ±30 vraagstuk-sjablonen, gekoppeld aan de eindtermen.
+  - De app voldoet aan alle Schoolwijs-regels.
 - **Niet-doelen (v1):**
   - de zoekboom tonen
-  - melden dat je in een doodlopend spoor zit
+  - melden dat je in een doodlopend spoor zit, zonder dat de leerling erom vraagt
   - zelf getallen of formules intypen
-  - grafieken, vectortekeningen, hoeken als onbekende
-  - niet-SI-gegevens zoals km/h
+  - haakjes uitwerken of een factor buiten haakjes brengen
+  - vierkantsvergelijkingen in de onbekende
+  - grafieken, vectortekeningen, hoeken
+  - niet-SI-gegevens
   - andere thema's dan mechanica
 - **Anti-doelen (het mislukt ook als het technisch werkt):**
-  - De leerling moet zelf omvormen en het wordt een algebratrainer.
   - Het voelt als een quiz met goed/fout-knoppen.
   - Het slepen hapert op touch.
   - De formulelijst verraadt per vraagstuk welke formules je nodig hebt.
+  - Omvormen voelt als gepriegel: een blok raakt "niet genomen" terwijl de bedoeling duidelijk was.
 
 ## Bronnen
-- **Eindtermen** (gelezen via onderwijsdoelen.be, "Uitgebreide fysica", 3e graad, Wetenschappen-wiskunde
-  en verwante richtingen, geldig vanaf 01/09/2023):
+- **Eindtermen** (onderwijsdoelen.be, "Uitgebreide fysica", 3e graad, Wetenschappen-wiskunde, geldig vanaf 01/09/2023):
   https://onderwijsdoelen.be/doelen/SO_3DE_GRAAD_V2_1?so_gr3_onderwijsvorm=aso&studierichting=Wetenschappen-Wiskunde&wetenschapsdomein=Fysica
-  - v1 dekt:
-    - **11.01.03** arbeid en energieomzettingen (kinetisch, gravitationeel, elastisch)
-    - **11.01.06** dynamica met de wetten van Newton
-    - **11.01.07** EVRB en horizontale worp
-    - **11.01.08** ECB: hoeksnelheid, baansnelheid, centripetale versnelling
-    - **11.01.13** gravitatiekracht en gravitatieveld
-  - Later geschikt: 11.01.01 (gaswet), .02 (warmtebalans), .09 (elektrische kracht), .10 (kringen),
-    .17 (golven), .20 (vervalwet).
-  - Archimedes is 2e-graadsleerstof. Het dient enkel als uitgewerkt openingsvoorbeeld (de boot).
+  - **11.01.03** arbeid en energie
+  - **11.01.06** dynamica (Newton)
+  - **11.01.07** EVRB en horizontale worp
+  - **11.01.08** ECB
+  - **11.01.13** gravitatie
+  - Archimedes (2e graad) dient enkel als uitgewerkt openingsvoorbeeld (de boot).
 - **Schoolwijs-regels** (llms.txt):
-  - Geen code van andere websites. Bibliotheken meeleveren in de zip mag.
-  - Geen `alert`, `confirm`, `prompt`, `eval`, cookies, IndexedDB of workers.
-  - Werkt zonder SDK.
-  - Past zonder scrollen in 1920×870 (met tekst 1,5× groter), 1366×550, 1024×610, 768×870 en 390×670.
-  - Werkt met touch en toetsenbord.
-  - Geen XP of tijdsdruk tonen.
-  - Eén keer `evidence.answer` per item en één keer `evidence.complete` op het einde.
+  - Alles zit in de app zelf; geen andere websites.
+  - Niet gebruiken: `alert`, `confirm`, `prompt`, `eval`, cookies, IndexedDB, workers.
+  - De app werkt zonder SDK, en vangt fouten van de SDK op.
+  - Alles past zonder scrollen in 1920×870 (tekst 1,5×), 1366×550, 1024×610, 768×870 en 390×670.
+  - Touch en toetsenbord werken.
+  - Geen XP en geen tijdsdruk tonen.
+  - Eén `evidence.answer` per item, met `correct` of `score`, nooit allebei; één `evidence.complete` op het einde.
   - Geen eigen herstartknop.
-  - Zip met `index.html`, `schoolwijs.json` en `cover.svg`. `goals` blijft leeg.
+  - Een fout krijgt uitleg en komt na een drietal vragen terug.
+  - Zip met `index.html`, `schoolwijs.json` en `cover.svg`; `goals` blijft leeg.
+  - Elke sleutel uit de code staat in het manifest.
 
-## Aanpak (gekozen: Vite + TypeScript → één bestand)
-1. **Vite + TS, gebouwd tot één zelfstandige `index.html`** — *gekozen*.
-   - De rekenmotor is getypt en getest (Vitest).
-   - De dev-server maakt het bijschaven van de sleepervaring snel.
-   - Playwright controleert de vijf schermmaten.
-   - `vite-plugin-singlefile` zet alles in één bestand, met `base: './'`.
-   - De GitHub Action maakt de zip.
-   - Externe pakketten zijn enkel dev-dependencies.
-2. **Gewone JS zonder build** — afgewezen: geen types in de foutgevoelige algebra, en zonder modules
-   (die werken niet via `file://`) worden het rommelige globale scripts.
-3. **math.js + KaTeX meeleveren** — afgewezen: math.js lost geen vergelijkingen op, en in KaTeX-uitvoer
-   kan je moeilijk precies op één letter in een breuk mikken.
-
-Wat ik zelf beslis (de gebruiker kan het nog bijsturen):
-- geen UI-framework, gewone TS en DOM, voor volledige controle over slepen en animatie
-- een eigen sleeplaag op pointer events
-- een eigen weergave van formules in HTML en CSS
+## Aanpak
+Vite + TypeScript, gebouwd tot één `index.html` (`vite-plugin-singlefile`, `base: './'`). Geen UI-framework.
+De mockup leverde de sleeplaag (`mockup/src/drag.ts`), de FLIP-animaties en de weergave. Die gaan mee naar `src/`
+en worden uitgebreid voor sommen. De rekenkern wordt herschreven: een side wordt een som van termen in plaats van
+één product. De mockup verdwijnt op het einde uit de repo.
 
 ## Ontwerp
 
-### Schermindeling
-```
-Breed (≥ 800px)                                   Smal (< 800px, gsm)
-┌────────────────────────────────┬──────────────┐ ┌──────────────────────┐
-│ Vraagstuk (tekst)              │ Formules     │ │ Vraagstuk ▾ (inklap) │
-│ Gegeven: m = 100 kg  ρ = …     │ ─ Beweging ─ │ │ Gegeven · Gevraagd   │
-│ Gevraagd: V                    │  v = Δx/Δt   │ ├──────────────────────┤
-├────────────────────────────────┤  …           │ │ Blad                 │
-│ Blad                           │ ─ Krachten ─ │ │  ρ·V·g = m·g         │
-│   ┌──┐   ┌────┐ ┌──┐ ┌────┐    │  F_z = m·g   │ │                      │
-│   │F_A│ = │1000│·│V │·│9,81│   │  …           │ ├──────────────────────┤
-│   └──┘   │kg/m³│└──┘ │m/s²│    │ (scrollt     │ │ [↶] [Tip]  Formules ▴│
-│                                │  intern)     │ └──────────────────────┘
-│ [↶ stap terug] [Tip]           │              │  (lade schuift omhoog)
-└────────────────────────────────┴──────────────┘
-```
-- Maten in `rem`. Op het digibord (≥1600×800) staat de lettergrootte op 150%.
-- Enkel de formulelijst scrollt, binnen haar eigen paneel. Vraag, blad, feedback en de knop "Volgende"
-  passen altijd samen in beeld.
-- **Te brede formule** (*beslissing van de gebruiker: het blad mag pannen*):
-  - De formule krimpt eerst tot ongeveer 0,8×.
-  - Past ze dan nog niet, dan schuift het blad horizontaal met de vinger, het trackpad of shift+wiel.
-    De tegels tonen altijd hun waarde.
-  - Zachte vervaagde randen tonen dat er meer is.
-  - Tijdens het slepen pant het blad automatisch mee als je de rand nadert.
-  - Toetsenbordfocus schuift het gekozen gat in beeld.
-  - Dit wijkt bewust af van de regel "zonder scrollen" in de controlelijst. De eigenaar van het platform
-    aanvaardt dat. Vraag, gegevens, knoppen en feedback blijven wel altijd zichtbaar.
-- **Blokje eruit slepen op een pannend blad:** horizontaal is pannen. Een blokje komt los met een
-  verticale beweging, of na een korte druk (~250 ms).
-- Stijl: `theme.css` van Schoolwijs (`sw-card`, `sw-button`, `sw-tile`, `sw-pill`, `--sw-*`). De app krijgt
-  eigen terugvalstijlen, zodat ze ook zonder SDK verzorgd oogt.
+### Schermindeling (zoals de mockup)
+- **Breed (≥ 800px):** links vraagstuk, blad en voet, rechts de formulelijst (scrollt intern).
+- **Smal (< 800px, ook iPad staand 768×870):** vraagstuk, blad, voet, en onderaan de formulelijst als horizontale strook.
+- **Vraagstuk:** titel, "Vraagstuk n van N", tekst (op gsm ingeklapt tot 2 regels, tik om open te klappen), gegeven-chips en een gouden "Gevraagd"-chip.
+- **Blad:** ruitjespapier; "Stap terug" en "Begin opnieuw" linksboven. Regels staan onder elkaar.
+  - Een te brede regel krimpt eerst tot 0,8×; daarna pant het blad, met vervaagde randen.
+  - Tijdens het slepen pant het blad automatisch mee aan de rand.
+- **Voet:** links de terugkoppeling; rechts "Tip" en "Reken uit". Na een juist antwoord vervangt "Volgende vraagstuk →" die twee.
+- Maten in `rem`. Op het digibord (≥1600×800) is de tekst 150%. Stijl volgt `theme.css` van Schoolwijs (`--sw-*`), met eigen terugvalwaarden.
 
-### De formulelijst
-- **Statisch:** dezelfde ±30 formules bij elk vraagstuk, gegroepeerd per thema zoals een formularium.
-  Ze bevat ook "situatieformules" met een naam, bijvoorbeeld:
-  - Drijven: F_A = F_z
-  - Energiebehoud (vanuit rust): E_k = E_p
-  - Cirkelbaan door gravitatie: F_c = F_g
-  - Horizontaal vlak: F_N = F_z
-  - Arbeid-energie: W = E_k
+### Formulelijst (statisch, ±26 formules, zonder situatieformules)
+| Thema (skill) | Formules |
+|---|---|
+| Beweging (11.01.07) | v = Δx/Δt · v = v₀ + a·Δt · Δx = v₀·Δt + a·Δt²/2 · v² = v₀² + 2·a·Δx · Δx = v₀·Δt (horizontale worp) · h = g·Δt²/2 (val) |
+| Krachten (11.01.06) | F_res = m·a · F_z = m·g · F_w = μ·F_N · F_res = F_m − F_w · F_v = k·u |
+| Cirkelbeweging (11.01.08) | v = 2·π·r/T · ω = 2·π/T · v = ω·r · a_c = v²/r · F_c = m·v²/r · f = 1/T |
+| Gravitatie (11.01.13) | F_g = G·m·M/r² · g = G·M/r² |
+| Energie (11.01.03) | E_k = m·v²/2 · E_p = m·g·h · E_el = k·u²/2 · W = F·Δx · P = W/Δt · P = F·v |
+| Drijven (intro) | F_A = ρ·V·g |
 
-  Kiezen welke situatie geldt, is net de fysica die de leerling moet zien.
-- **Voorlopige set** (de bouwer legt de symbolen definitief vast):
-  - **Beweging:** v = Δx/Δt; v = v₀ + a·Δt; Δx = v₀·Δt + a·Δt²/2; v² = v₀² + 2·a·Δx;
-    worp: Δx = v₀·Δt, h = g·Δt²/2
-  - **Krachten:** F_res = m·a; F_z = m·g; F_w = μ·F_N; F_res = F_m − F_w; F_v = k·u; horizontaal vlak
-  - **Cirkelbeweging:** v = 2π·r/T; ω = 2π/T; v = ω·r; a_c = v²/r; F_c = m·a_c; f = 1/T
-  - **Gravitatie:** F_g = G·m·M/r²; g = G·M/r²; cirkelbaan door gravitatie
-  - **Energie:** E_k = m·v²/2; E_p = m·g·h; E_el = k·u²/2; W = F·Δx; P = W/Δt; P = F·v;
-    energiebehoud; arbeid-energie
-  - **Druk en drijven (intro):** F_A = ρ·V·g; drijven
-- **Regel voor de inhoud:** één symbool staat voor één grootheid in de hele set. Binnen een vraagstuk
-  heeft dezelfde fysische grootheid hetzelfde symbool (dus geen twee verschillende v's in v1).
+Eén symbool staat voor één grootheid in de hele set. F (in W = F·Δx en P = F·v) is "een kracht". Elk symbool heeft
+een eigen eenheid om uitkomsten te tonen: ω in rad/s, f in Hz, en niet wat de dimensie toevallig oplevert.
 
-### Het blad (de kern)
-- **Leeg blad:** de hele bladzone is een doel. Wie er een formule op laat vallen, maakt daarvan de vergelijking.
-- **Tegels:** elk symbool is een tegel.
-  - Een **gegeven** of constante (g, G) toont het symbool klein en de waarde met eenheid groot.
-    Ze is vergrendeld, want je substitueert daar nooit.
-  - Elk ander symbool is een **gat**: een gestippelde tegel en een geldig doel.
-  - Het **gevraagde** symbool krijgt overal goud: op het blad en bij "Gevraagd".
-- **Ploepen:** formule B laten vallen op gat s.
-  - B moet s bevatten. Zo niet, dan kaatst B terug met "Deze formule bevat geen s". Dat is een
-    mechanische weigering, geen hint over een doodlopend spoor.
-  - De motor vormt B om naar s = …, vervangt **elke** s in het blad door dat stuk en tekent het als
-    één **substitutieblokje** met een lichte tint en dunne rand. Blokjes kunnen genest zijn.
-  - Lukt het omvormen niet (zelden, bv. kwadratisch in s), dan kaatst B terug met
-    "Deze formule kan je niet naar s omvormen".
-  - Je mag ploepen op elk niet-gegeven symbool, ook op een symbool waarvoor al een waarde berekend is
-    (bv. F_z in "F_z = m·g").
-- **Opnieuw uitrekenen:** na elke wijziging telt de app de onbekenden.
-  - **Nog precies één onbekende** (eventueel meermaals aanwezig): de app lost op en toont onder de formule
-    "→ s = waarde eenheid".
-    - Is s het gevraagde en klopt de waarde (±1%): ✓ en de afleiding in drie regels:
-      1. omgevormde formule
-      2. met de waarden ingevuld
-      3. de uitkomst
-      Daarna komt de knop "Volgende".
-    - Is s het gevraagde maar de waarde fout (er werd een situatieformule gebruikt die hier niet geldt):
-      de waarde staat er doorgestreept met "Dat klopt niet. Past elke formule bij deze situatie?".
-      Het blad blijft staan, zodat de leerling formules kan terugnemen.
-    - Is s niet het gevraagde: de app toont gewoon de waarde (bv. "→ F_z = 981 N") en de leerling werkt verder.
-  - **Meer onbekenden:** de app zegt **niets** (beslissing van de gebruiker). Doodlopende sporen krijgen geen signaal.
-- **Wegvallende symbolen** (*mijn keuze*):
-  - Voor de motor onbekenden telt, schrapt hij gemeenschappelijke factoren aan beide kanten, typisch m.
-    Voorbeelden: m·v²/2 = m·g·h, μ·m·g = m·a, m·v²/r = G·m·M/r².
-  - Hangt de oplossing voor het enige overblijvende symbool niet af van zo'n factor, dan telt die niet
-    als onbekende.
-  - Op het blad krijgt een weggevallen symbool een schuine streep met het label "valt weg".
-  - In de afleiding staat de vereenvoudigde vorm, bv. v = √(2·g·h).
-  - Canonieke productvorm (machten per basis optellen) maakt dit eenvoudig. De zoekfunctie gebruikt
-    dezelfde vereenvoudiging.
-- **Terugnemen:**
-  - Een blokje van het blad slepen haalt die substitutie eruit, inclusief wat erin genest zit. De letter
-    komt terug als gat en de formule zweeft terug naar de lijst.
-  - Met tikken of toetsenbord: kies het blokje en dan "Haal eruit" (of Delete).
-  - De basisformule wegslepen geeft een leeg blad.
-  - Daarnaast is er "stap terug" (Ctrl/Cmd+Z), die de laatste handeling ongedaan maakt.
-- **Tip** (op vraag, telt als hint):
-  - Bij een leeg blad licht een goede startformule op.
-  - Anders lichten de volgende formule van de kortste weg vanaf de huidige toestand en het gat waar ze
-    op moet op.
-  - Kan de huidige toestand niet meer naar de oplossing, dan licht het blokje op dat eruit moet.
-  - Wie herhaaldelijk op Tip drukt, wordt zo stap voor stap door het vraagstuk geleid. Een aparte
-    knop "Toon oplossing" komt er niet.
+### Het blad: regels, gaten, inpluggen (zoals de mockup)
+- **Machten tekenen:** hele machten als breuk; halve onder √; derdemachten onder ∛; andere (r^(3/4)) met de breuk in de exponent.
+- **Tegels:**
+  - Een gegeven toont symbool, waarde en eenheid.
+  - Elk ander symbool is een gat (gestippeld); het gevraagde is goud.
+  - Getallen en π zijn kleine grijpbare blokjes.
+- **Een nieuwe regel** maak je door een kaartje op een lege plek van het blad te laten vallen.
+- **Inpluggen:** een kaartje of een regel (aan de greep ⠿) op een gat Y laten vallen.
+  - Dat mag als de formule aan één kant één letter X alleen heeft (exponent 1) met dezelfde eenheid als Y.
+  - De andere kant vervangt dan **elke** Y in die regel. Een ingeplugde regel verdwijnt in het gat.
+  - Een product in een gat met een macht krijgt die macht per factor: (2πr/T)² wordt 2²·π²·r²/T².
+  - Een som in een gat komt tussen haakjes: m·(v₀ + a·Δt)²/2.
+  - Past het niet, dan kaatst het terug met uitleg (zie "Teksten").
+- **Regels wissen:** een regel van het blad slepen, of de greep tikken en dan "✕ Wis formule" (of Delete).
 
-### Interactie ("pico bello")
-- **Slepen** met pointer events en pointer capture, met `touch-action: none` op de kaartjes.
-  - Het slepen start pas na ongeveer 4px beweging, zodat tikken blijft werken.
-  - Het spookbeeld is een kloon van het kaartje (iets groter, met schaduw) dat de vinger volgt.
+### Omvormen door te slepen
+Een kant is een **som van termen**. Een term heeft een teken en is een product van factoren. Een factor is een
+letter, getal of π, of een **groep** (een som tussen haakjes), telkens met een exponent.
+
+- **Kant met één term (een product): je pakt factoren.**
+  - **Factor naar de andere kant:** loslaten overal voorbij het = van die regel. Vermenigvuldigen wordt delen, en omgekeerd.
+    - Heeft de andere kant meer termen, dan komt die hele kant onder één breukstreep of tussen haakjes: v − v₀ = a·Δt wordt (v − v₀)/Δt = a.
+  - **Factor op een gelijke factor:**
+    - In dezelfde term worden de exponenten samengenomen: r²/r wordt r, en m/m valt weg (doorgestreept).
+    - Over het = deel je beide kanten door de gemeenschappelijke macht (doorgestreept).
+    - Heeft een kant meer termen, dan mag dat enkel als de letter in **elke** term van beide kanten staat (m in m·g·h + m·v₀²/2 = m·v²/2). Dan valt ze overal weg.
+- **Kant met meer termen: je pakt hele termen.**
+  - Wie een factor in zo'n term grijpt, neemt de hele term mee.
+  - **Term naar de andere kant:** het teken draait om.
+  - Termen wegstrepen of buiten haakjes brengen kan niet (geen vraagstuk heeft het nodig).
+- **Groepen** (haakjes) bewegen als één blok. De gaten erin blijven inplugdoelen.
+- **Macht naar de overkant:** staat een kant uit één factor met een macht (v², T², (…)², √…), dan is die macht een greep.
+  - Naar de overkant slepen trekt de wortel van beide kanten, of kwadrateert ze.
+  - v² = v₀² + 2·a·Δx wordt v = √(v₀² + 2·a·Δx).
+- **Minteken naar de overkant:** staat een kant uit één negatieve term (−a·Δt = v₀ − v), dan is het minteken een greep. Naar de overkant slepen vermenigvuldigt beide kanten met −1.
+- **Tik op =** om links en rechts te wisselen.
+- **Normaliseren na elke stap:**
+  - Een kant die enkel één groep zonder exponent is, verliest haar haakjes.
+  - Een groep met één term lost op in het product.
+  - Een lege kant is 0; een term zonder factoren is 1.
+- **Labels op het spookbeeld** zodra je boven de overkant bent (zie "Teksten").
 - **Tijdens het slepen:**
-  - Geldige gaten (die in de gesleepte formule voorkomen) gloeien op, de andere vervagen.
-  - **Magneet:** het dichtstbijzijnde geldige gat binnen een straal (groter op touch) toont de
-    hover-toestand. Je hoeft dus niet exact op een kleine letter in een breuk te mikken.
-- **Loslaten:**
-  - Op een doel volgt de ploep: het spookbeeld krimpt in het gat, het blad groeit open met een
-    FLIP-animatie en een lichte veer.
-  - Naast een doel vliegt het kaartje veerkrachtig terug.
-  - Met `data-sw-reduced-motion` staan alle animaties uit.
-- **Gsm:** de formulelijst is een lade onderaan. Wie een kaartje uit de lade sleept, laat de lade
-  inklappen zodat het blad zichtbaar wordt.
-- **Scrollen of slepen** (*mijn keuze*): de richting van de veeg beslist, loodrecht op de scrollrichting
-  van de lijst.
-  - Breed scherm: de lijst scrollt verticaal, een horizontale beweging naar het blad start het slepen.
-  - Gsm-lade: de kaartjes staan in een horizontale strook, een beweging omhoog naar het blad start het slepen.
-  - `touch-action: pan-y` (breed) of `pan-x` (lade) in plaats van `none`.
-- **Tikken:** tik een formule (die licht op) en tik daarna een gat. Esc of ergens anders tikken annuleert.
-- **Toetsenbord:**
-  - De lijst is een listbox: pijltjes om te kiezen, Enter om een formule op te nemen.
-  - Daarna springt de focus naar de geldige gaten: pijltjes of Tab om te kiezen, Enter om te droppen,
-    Esc om te annuleren.
-  - Blokjes krijgen ook focus; Delete haalt een blokje eruit.
-  - `aria-live` meldt elke wijziging ("F_z = m·g ingevoegd voor F_z").
-- Doelen zijn op touch minstens 44px groot.
+  - De helft van het blad voorbij het = licht op.
+  - Gelijke blokjes krijgen een magneet.
+  - Geldige gaten gloeien, de andere vervagen.
+- **Alles kan ook met tikken:** tik een blok of greep, dan het doel (de overkant, het =-teken, een gelijk blok, een gat).
 
-### Weergave van formules
-Eigen HTML en CSS, opgebouwd uit de expressieboom:
-- breuken als gestapelde inline-flex met een breukstreep
-- machten en indices (F_z, v₀, Δt²)
-- wortel met een streep erboven (die ontstaat bij het omvormen van v²)
-- automatische haakjes volgens voorrang
-- het teken · voor vermenigvuldigen
+### Reken uit
+- Een regel is **klaar** als aan één kant één onbekende letter alleen staat (exponent 1, teken +) en aan de overkant enkel bekenden.
+- Elke klare regel wordt eerst omgedraaid tot "X = …" en krijgt dan "= waarde eenheid" achteraan.
+- **Is X het gevraagde:**
+  - Juist (±1%): ✓ "Juist: … = …", en de knop "Volgende".
+  - Fout: de uitkomst wordt doorstreept, met uitleg. Was een gekende valkuil gebruikt, dan de uitleg van die valkuil; anders de algemene tekst. Het vraagstuk telt niet meer als juist; de leerling werkt verder met Stap terug.
+- **Is X niet het gevraagde:** "Uitgerekend. Gevraagd is …".
+- **Niets klaar:** de knop zegt waarom (zie "Teksten").
+- Uitkomsten verdwijnen bij de volgende wijziging. Een uitkomst die geen getal is (bv. de wortel van iets negatiefs) telt als fout.
+- Enter (met de focus niet op een knop) doet hetzelfde als de knop.
 
-Getallen in Belgische notatie: decimale komma, drie beduidende cijfers, en ×10ⁿ bij heel grote of
-heel kleine waarden (gravitatie).
+### Tip (op vraag, telt als hint)
+*Mijn keuze, na het uitwerken van het plan: in plaats van vaste oplossingsplannen per sjabloon zoekt de Tip zelf, met een
+waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juiste weg kiest.*
+- **Waarheidsfunctie:** elk sjabloon rekent uit de getrokken gegevens met de hand **elke grootheid van de situatie** uit.
+  - Dat zijn ook tussengrootheden (F_N, F_w, a_c …) en een vast gekozen massa als die wegvalt (de bal, de satelliet).
+  - Het gevraagde haalt de app daaruit.
+- **Een regel op het blad:**
+  - klopt als beide kanten gelijk uitkomen met die waarden;
+  - klopt niet als ze verschillend uitkomen;
+  - is overbodig als er een letter in staat die niet bij de situatie hoort.
+- **Kortste weg:** breedte-eerst over stappen "formule F in gat Y".
+  - Alleen stappen die kloppen tellen.
+  - De weg mag vertrekken van een regel op het blad of van een nieuwe formule.
+  - Een letter die wegvalt, is geen onbekende. Dat test de app door die letter te verdubbelen: blijft de regel kloppen, dan valt ze weg.
+  - Het gevraagde mag zelf niet wegvallen.
+  - Bij gelijke lengte wint de weg met de minste hulpregels.
+- **De tip neemt de eerste regel die past:**
+  1. **Een regel klopt niet:** die regel licht op, met de uitleg van de valkuil als die gekend is, anders de algemene tekst.
+  2. **Een regel is overbodig:** die regel licht op.
+  3. **De kortste weg begint met een nieuwe formule:** het kaartje licht op.
+  4. **Een volgende stap:**
+     - het kaartje en het gat lichten op;
+     - of er is een hulpregel nodig: eerst neerzetten, dan omvormen (algebratips), dan aan ⠿ inpluggen.
+  5. **Algebra tot het gevraagde alleen staat:**
+     - eerst een onbekende letter wegdelen die twee keer staat;
+     - dan het gevraagde samennemen als het meer dan één keer staat;
+     - dan termen zonder het gevraagde overbrengen;
+     - dan factoren overbrengen;
+     - dan een minteken of macht naar de overkant.
+  6. **"Druk op Reken uit."**
+  7. **Geen weg meer:** de regel licht op, met "Deze weg loopt dood".
+- Wat je moet slepen en waar het naartoe moet, licht op, met één zin in de terugkoppeling. Wie herhaald op Tip drukt, wordt zo tot de oplossing geleid.
+- **Valkuilen** zijn (formule, eventueel gat, uitleg). Ze geven enkel een betere uitleg; een fout vindt de app ook zonder valkuil.
+- De tip gebruikt dezelfde bewerkingen als de UI. De tests lossen elk sjabloon op door enkel tips te volgen.
 
-### Rekenmotor (`src/engine`)
-- **Expressieboom:** Num, Sym, Add (n-air), Mul (n-air), Pow (rationale exponent), Func (sin, cos, enkel
-  op bekende waarden). Delen wordt intern Mul met Pow(−1) en verschijnt als breuk.
-- **Parser** voor de formuledefinities in de broncode (bv. `"F_c = m*v^2/r"`).
-- **`isolate(eq, s)`:**
-  - Komt s één keer voor: ontrafel Add, Mul en Pow. Bij een even macht neemt de app de positieve wortel,
-    want de grootheden zijn groottes.
-  - Komt s lineair meermaals voor: zet het buiten haakjes.
-  - Anders: lukt niet.
-- **`substitute`** en **`evaluate(expr, env) → {value, dim}`**.
-- **Dimensies** als vector over kg, m, s, A, K en mol. Een optelling vereist gelijke dimensies.
-- **Eenheden tonen:** zoek een afgeleide eenheid (N, J, W, Pa, Hz, m/s, m/s², …), en anders een product
-  van basiseenheden.
-- **Oplossen met één onbekende:** eerst isoleren. Lukt dat niet, dan een numerieke wortel zoeken op de
-  positieve reële as.
-- **Zoeken** voor de Tip en voor het niveau van een vraagstuk. Een toestand is een vergelijking in
-  canonieke vorm, een actie is (gat, formule).
-  - Breedte-eerst met dedup, diepte hoogstens 6.
-  - Mag de tip te traag worden (>100 ms op een Chromebook), dan kiest de bouwer een snellere aanpak
-    (bv. een bereikbaarheidsafsluiting op symboolniveau).
-
-### Vraagstukken en reeks
-- **±30 vraagstuk-sjablonen:** ongeveer 6 per thema, niveaus 1–4 (het minimale aantal formules), plus
-  het boot-voorbeeld.
+### Sjablonen en reeks
+- **±30 sjablonen:** ±6 per thema, niveau 1–4 (het aantal formules in het kortste plan), plus de boot.
 - **Elk sjabloon bevat:**
-  - id, thema en eindtermcode
-  - de tekst
-  - de gegevens: symbool, label ("massa van de aarde") en een realistisch bereik plus afronding.
-    De getallen worden telkens opnieuw getrokken (*mijn keuze*), zodat je een vraagstuk niet op de
-    getallen kan onthouden.
-  - het gevraagde
-  - een **met de hand geschreven antwoordfunctie**, bv. `({g,h}) => Math.sqrt(2*g*h)`. Die is
-    onafhankelijk van de motor, zodat tests fouten in de motor vangen over veel getrokken waarden.
+  - id, thema, titel en tekst met `{sym}`-plaatsen
+  - gegevens met bereik, stap en eenheid (ze worden telkens opnieuw getrokken)
+  - het gevraagde met een label
+  - een handgeschreven antwoordfunctie
+  - een waarheidsfunctie en valkuilen (zie Tip)
+  - het niveau: het aantal formules in de kortste weg
+- **Inhoud:**
+  - Geen negatieve uitkomsten: bv. optrekken, niet remmen.
+  - "Vanuit rust" staat als gegeven v₀ = 0 m/s.
+  - Geen vraagstuk dat een vierkantsvergelijking in de onbekende vraagt.
+  - Getallen in Belgische notatie: gegevens exact zoals getrokken, astronomische waarden als a × 10ⁿ; uitkomsten met 3 beduidende cijfers.
 - **Reeks:**
-  - N vraagstukken uit de gekozen thema's.
-  - Eerst één ronde per thema van makkelijk naar moeilijk; daarna wisselen de thema's binnen de sessie af.
-  - Is `count` groter dan het aantal sjablonen, dan komen sjablonen terug met nieuwe getallen, nooit
-    twee keer na elkaar.
-- **In storage:** de vlag van de begeleide les en de sjablonen om te herhalen.
-- **Eerste keer ooit** (vlag in de storage): het boot-vraagstuk als begeleide les met aanwijzingen
-  ("Sleep F_A = ρ·V·g naar het blad", …).
-- **Terugkomen:**
-  - Een vraagstuk dat met een tip of na een fout antwoord opgelost werd, komt na drie andere
-    vraagstukken terug, als de reeks lang genoeg is.
-  - Het wordt ook bewaard, zodat het de volgende keer weer verschijnt.
+  - `count` vraagstukken uit de gekozen thema's: eerst één per thema van makkelijk naar moeilijker, daarna door elkaar. Nooit twee keer hetzelfde sjabloon na elkaar.
+  - Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug, met nieuwe getallen, binnen de `count`.
+  - Het wordt ook bewaard voor de volgende keer.
+- **Eerste keer ooit** (vlag in storage, niet in `classroom`): de boot als uitgewerkt voorbeeld.
+  - De tips verschijnen vanzelf na elke stap.
+  - Het telt niet mee in de reeks en stuurt geen `evidence.answer`.
 
 ### Schoolwijs-koppeling
 - **Manifest:**
-  - `id: "formulejacht-mechanica"`, grades `["s5","s6"]`, subjects `["fysica"]`
-  - v1 blijft mechanica. Thema's die vaak in het 6e jaar vallen (gaswet, warmtebalans, elektrische
-    kracht, kringen, golven, vervalwet) kunnen later als extra inhoud bij. Het ontwerp hangt niet af van
-    het thema.
-  - modes `["learner","classroom"]`, uses `["storage"]`
+  - `id: "formulejacht-mechanica"`, title "Formulejacht: mechanica", grades `["s5","s6"]`, subjects `["fysica"]`
+  - modes `["learner","classroom"]`, uses `["storage"]`, languages `["nl"]`, duration `"15-25 min"`
 - **Settings:**
-  - `themes`: multi [beweging, krachten, cirkelbeweging, gravitatie, energie], standaard alle
+  - `themes`: multi, opties beweging/krachten/cirkelbeweging/gravitatie/energie (met labels), standaard alle, `minItems: 1`
   - `count`: integer 4–12, standaard 6
-- **Skills** (`goals: []`; eindtermcodes staan in label en code):
-  - `beweging` (11.01.07)
-  - `krachten` (11.01.06)
-  - `cirkelbeweging` (11.01.08)
-  - `gravitatie` (11.01.13)
-  - `energie` (11.01.03)
+- **Skills** (`goals: []`): `beweging`, `krachten`, `cirkelbeweging`, `gravitatie`, `energie` (label met eindtermcode).
+  De boot stuurt geen bewijs en heeft dus geen skill nodig.
+- **errorTypes:** `verkeerde-formule`: "Formule die niet bij de situatie past".
+- **Milestones:**
+
+  | Sleutel | Label |
+  |---|---|
+  | `eerste-oplossing` | Eerste vraagstuk opgelost |
+  | `ketting-drie` | Drie formules aan elkaar zonder hulp |
+  | `alle-themas` | Elk gekozen thema zonder hulp |
+  | `lange-ketting` | Vier formules aan elkaar zonder hulp |
+
 - **Per opgelost vraagstuk:**
   ```
-  evidence.answer({ item: id, skills: [thema], correct, hints, response, expected, ms })
+  evidence.answer({ item: sjabloon-id, skills: [thema], correct, hints, response, expected, ms, errorType? })
   ```
-  - `correct` is waar als het vraagstuk zonder tip en zonder fout antwoord opgelost werd.
-  - Omwegen tellen niet mee.
-  - `response` is de uiteindelijke formule met de waarde.
-- **Voortgang en einde:** `progress(done, count)` na elk vraagstuk. Op het einde
-  `evidence.complete({ score: aantal correct, max: count })`.
-- **Mijlpalen** (voorstel, belonen wat de leerling kan, niet snelheid):
-  - `eerste-oplossing`: eerste vraagstuk opgelost
-  - `ketting-drie`: een vraagstuk van niveau ≥3 zonder tip
-  - `alle-thema`: van elk gekozen thema één vraagstuk zonder tip
-  - `lange-ketting`: een vraagstuk van niveau 4 zonder tip
-- **SDK:**
-  - Een wrapper `src/sw.ts` met een standalone-terugval die werkt zonder `window.Schoolwijs` en
-    SDK-fouten opvangt.
-  - `/_sdk/v1.js` en `/_sdk/v1/theme.css` blijven letterlijke absolute paden in de build.
+  - `correct` = zonder tip en zonder fout antwoord.
+  - `errorType` = `verkeerde-formule` als er een fout antwoord was.
+  - `response` = "V = 0,100 m³"; `expected` = "0,100 m³".
+- **Voortgang en einde:**
+  - `progress(done, count)` na elk vraagstuk.
+  - Op het einde een eindscherm ("Klaar! x van de y zonder hulp", zonder herstartknop) en `evidence.complete({ score: x, max: count })`.
+- **Zonder opdracht:** de standaardwaarden.
+- **Zonder SDK:** alles werkt, de bewaring zit in het geheugen.
+- **Storage:** `formulejacht.v1` = `{ guideDone: boolean, again: string[] }`.
 
-### Wat aan de bouwer blijft
-- de definitieve symbolen en formules, en de tekst van de vraagstukken (volgens de regels hierboven)
-- de exacte animatiecurves, magneetstralen en kleuren
-- of de numerieke solver nodig is
-- de exacte snellere aanpak voor de tip, als die nodig blijkt
-- de visuele vorm van `cover.svg` (vrolijk, geen tekst, 960×540)
+### Teksten (exact)
+**Terugkaatsen:**
+- `Past niet: {A} is in {eenheid A}, {B} in {eenheid B}.`
+- `Vorm de formule eerst om, zodat er aan één kant één letter alleen staat.`
+- `{X} staat niet in elke term.`
+
+**Labels op het spookbeeld:**
+
+| Geval | Label |
+|---|---|
+| factor uit de teller | `÷ onder de breukstreep` |
+| factor uit de noemer | `× boven de breukstreep` |
+| term met + | `− aan de andere kant` |
+| term met − | `+ aan de andere kant` |
+| macht 2 | `√ van beide kanten` |
+| macht 3 | `∛ van beide kanten` |
+| macht ½ | `beide kanten kwadrateren` |
+| andere macht k | `beide kanten tot de macht {1/k als breuk}` |
+| minteken | `× (−1) aan beide kanten` |
+
+**Reken uit:**
+- `Nog niets uit te rekenen: {X} staat nog niet op het blad.`
+- `Nog niet uit te rekenen: {Y} is nog onbekend.` / `… {Y} en {Z} zijn nog onbekend.`
+- `Er staat nog een macht op {X}. Sleep ze naar de andere kant van het =.`
+- `Er staat nog een minteken voor {X}. Sleep het naar de andere kant van het =.`
+- `Bijna: zet {X} alleen aan één kant van het =.`
+- `Uitgerekend. Gevraagd is {X}.`
+
+**Juist:** `Juist: {label gevraagde} = {uitkomst}`
+
+**Fout:** `Dat klopt niet.` + (uitleg van de valkuil, of `Past elke formule bij deze situatie?`) + ` Tip helpt je verder.`
+
+**Tips:**
+
+| Stap | Tekst |
+|---|---|
+| plaatsen | `Zet {naam formule} op het blad.` |
+| kaartje inpluggen | `Sleep {naam formule} op het gat {Y}.` |
+| hulpregel | `Vorm deze formule om tot {Y} = …` |
+| regel inpluggen | `Sleep deze formule aan ⠿ op het gat {Y}.` |
+| factor overbrengen | `Breng {X} naar de andere kant van het =.` (een groep: `Breng de haakjes naar de andere kant van het =.`) |
+| term overbrengen | `Breng de term met {X} naar de andere kant van het =.` |
+| wegdelen | `{X} staat aan beide kanten: sleep {X} op {X}.` |
+| samennemen | `{X} staat twee keer in dezelfde term: sleep {X} op {X}.` |
+| macht | `Sleep de macht van {X} naar de andere kant.` |
+| minteken | `Sleep het minteken naar de andere kant.` |
+| rekenen | `Druk op Reken uit.` |
+| klopt niet | `{uitleg of: Deze formule klopt niet in deze situatie.}` + ` Zet die stap terug met Stap terug.` (regel met ingeplugde formules) of ` Wis ze: sleep ze van het blad.` (losse formule) |
+| overbodig | `Deze formule heb je hier niet nodig. Wis ze: sleep ze van het blad.` |
+| doodlopend | `Deze weg loopt dood. Zet een stap terug met Stap terug.` |
+
+**Hulpregel onder het blad:** `Over het = naar de andere kant · op een gelijk blokje wegdelen · tik = om te draaien`
+
+**Eindscherm:** `Klaar! {x} van de {N} zonder hulp.`
+
+### Toegankelijkheid en toetsenbord
+- Kaartjes, factoren, termen, grepen, het =-teken en gaten zijn focusbaar.
+  - Enter of spatie kiest ("tikken").
+  - Enter op een doel voert de stap uit.
+  - Esc annuleert. Delete wist een gekozen regel. Ctrl/Cmd+Z is Stap terug.
+- `aria-live` meldt elke stap.
+- Doelen zijn op touch ≥ 44px.
+- `data-sw-reduced-motion` en `prefers-reduced-motion` zetten de animaties uit.
 
 ## Projectstructuur
 ```
-package.json  vite.config.ts  tsconfig.json  index.html
-src/main.ts  src/sw.ts
-src/engine/{expr,parse,isolate,units,evaluate,solve,search}.ts (+ *.test.ts)
-src/content/{symbols,formulas,problems}.ts (+ content.test.ts)
-src/ui/{layout.css,render.ts,sheet.ts,formulaList.ts,drag.ts,keyboard.ts,flow.ts}
-public/{schoolwijs.json,cover.svg}
-e2e/*.spec.ts  playwright.config.ts
-.github/workflows/schoolwijs.yml   (npm ci → build → upload-artifact van dist/)
-docs/superpowers/specs/2026-12-05-formulejacht-design.md   (dit ontwerp, gecommit)
+index.html  vite.config.ts  vitest.config.ts  playwright.config.ts  tsconfig.json  package.json
+public/{schoolwijs.json, cover.svg}
+src/main.ts                     opstart: SDK verbinden, instellingen, reeks starten
+src/sw.ts                       SDK-wrapper met standalone-terugval
+src/engine/expr.ts              model (Eq, Term, Atom, Group), inlezen, normaliseren, ids
+src/engine/units.ts             Belgische getallen
+src/engine/evaluate.ts          uitrekenen, dimensies, klaar-check, onbekenden, "klopt"
+src/engine/ops.ts               bewerkingen: inpluggen, overbrengen, wegdelen, wortel, minteken, omdraaien
+src/engine/sheet.ts             blad met regels en herkomst, acties toepassen, Reken uit
+src/engine/tip.ts               algebra-tips, omvormen, kortste weg, tip
+src/content/{symbols,formulas,problems,draw}.ts
+src/game/{series,session}.ts    reeks, herhalen, bewijs, mijlpalen
+src/texts.ts                    alle vaste teksten
+src/ui/{render,drag,sheet,app}.ts, src/ui/style.css
+e2e/*.spec.ts  .github/workflows/schoolwijs.yml
 ```
 
 ## Keuzes die ik zelf maakte (graag nakijken)
-- geen UI-framework; gewone TS en DOM
-- wegvallende factoren (m) worden geschrapt en doorgestreept getoond
-- getrokken getallen per sjabloon, met een handgeschreven antwoordfunctie als controle
-- **fout antwoord:** bereik je een waarde voor het gevraagde die niet klopt (een situatieformule die hier
-  niet geldt), dan zegt de app "Dat klopt niet. Past elke formule bij deze situatie?". Dat is geen
-  signaal voor een doodlopend spoor, maar feedback op een antwoord.
-- `correct` is waar als het vraagstuk zonder tip en zonder fout antwoord opgelost werd; omwegen tellen niet mee
-- de mijlpalen hierboven (eerste-oplossing, ketting-drie, alle-thema, lange-ketting)
-- de richting van de veeg beslist tussen scrollen en slepen
-- de Tip leidt stap voor stap; er is geen knop "Toon oplossing"
-- `goals` blijft leeg (zoals llms.txt vraagt); de eindtermcodes staan in de labels
-
-## Uitvoering (volgorde)
-0. Na goedkeuring:
-   - dit ontwerp opslaan als `docs/superpowers/specs/2026-12-05-formulejacht-design.md`
-   - **Fase A (mockup) bouwen en samen itereren**
-   - pas daarna een gedetailleerd uitvoeringsplan voor Fase B schrijven (skill superpowers:writing-plans)
-     in `docs/superpowers/plans/`, met wat de mockup ons leerde
-1. **Opzet:**
-   - Vite + TS, singlefile, Vitest, Playwright
-   - manifest en cover
-   - workflow
-   - het ontwerp committen
-2. **Motor (TDD):** expr, parse, units, isolate, substitute, evaluate, solve.
-3. **Inhoud:** symbolen, formules en vraagstukken, met inhoudstests:
-   - elke formule is dimensioneel consistent en naar elk symbool om te vormen (of expliciet niet)
-   - elk vraagstuk is oplosbaar
-   - het niveau is gelijk aan het minimale aantal stappen
-   - de uitkomst van de motor ligt binnen 0,5% van de handberekening
-   Daarna het zoeken.
-4. **UI statisch:** responsieve layout, weergave van formules, vraagstukpaneel, blad uit de toestand.
-5. **Interactie:** sleeplaag (magneet, ploep, terugkaatsen), tikken, toetsenbord, blokje eruit halen,
-   stap terug, tip.
-6. **Flow en SDK:** reeks, settings, storage, evidence, mijlpalen, begeleide les.
-7. **Afwerking en verificatie,** daarna de zip.
+- **De gebaren voor sommen** (zie "Omvormen"): termen grijp je als geheel, een factor alleen bij een product, een minteken als greep.
+- **De Tip** zoekt zelf de kortste weg, met een handgeschreven waarheidsfunctie per sjabloon. Daardoor herkent hij elke foute stap, ook zonder gekende valkuil.
+- **"Vanuit rust"** is een gegeven v₀ = 0 m/s.
+- **Termen wegstrepen** kan niet; geen vraagstuk heeft het nodig.
+- **Het uitgewerkte voorbeeld** (de boot) telt niet mee in de reeks en stuurt geen bewijs.
+- **Getallen** worden per sjabloon getrokken. De handgeschreven antwoordfunctie is de controle.
+- **De mijlpalen** in de tabel hierboven.
 
 ## Verificatie
-- **`npm test` (Vitest):** de motor en de inhoud zoals hierboven.
+- **`npm test` (Vitest):**
+  - motor: alle bewerkingen, ook met sommen en groepen
+  - inhoud: elke formule is dimensioneel consistent; sjablonen zijn volledig; het manifest klopt met de code
+  - per sjabloon × 20 trekkingen: enkel tips volgen geeft de juiste uitkomst (±0,5%), in hoogstens 40 stappen, en het niveau klopt
+  - elke valkuil geeft echt een fout antwoord
+  - reeks en herhalen
 - **`npx playwright test`:**
-  - Op elk van de vijf schermmaten passen vraag, gegevens, blad, feedback en "Volgende" zonder dat de
-    pagina scrollt. Alleen het blad pant horizontaal; dat geldt ook voor het grootste gravitatievraagstuk
-    op 390×670.
-  - Slepen naar een gat buiten beeld lukt dankzij het automatisch pannen.
-  - Op het digibord is de tekst 1,5× groter.
-  - Een volledige oplossing lukt via muis, touch-emulatie, tikken en enkel toetsenbord.
-  - Een blokje eruit halen en "stap terug" werken.
-  - Een fout antwoord via een situatieformule geeft de juiste feedback.
+  - Op alle vijf schermmaten past alles zonder dat de pagina scrollt (enkel het blad pant).
+  - De digibordtekst is 1,5×.
+  - Een vraagstuk met sommen lukt via de muis.
+  - Een vraagstuk lukt via tikken op 390×670.
+  - Een vraagstuk lukt enkel met het toetsenbord.
+  - Touch-slepen uit de lijst werkt.
+  - Een valkuil gevolgd door de uitleg en Stap terug werkt.
+  - De Tip leidt tot de oplossing.
+  - Het uitgewerkte voorbeeld werkt.
+  - Met een gemockte SDK: één `evidence.answer` per vraagstuk, één `complete`, `progress` en de mijlpalen.
+  - Standalone werkt.
   - Reduced motion werkt.
-  - In standalone-modus werkt alles.
-  - Met een gemockte `window.Schoolwijs` gaat `evidence.answer` één keer per vraagstuk en
-    `evidence.complete` één keer.
-- **Controlelijst van llms.txt** overlopen. Ik zeg eerlijk wat ik niet kon testen.
-- **Manueel:**
-  - de zip opladen in Schoolwijs → "Probeer met event-log"
-  - de sleepervaring testen op een echte iPad en een Chromebook (dat kan ik niet zelf)
+- **Controlelijst van llms.txt** overlopen. Ik zeg eerlijk wat ik niet kon testen (echte iPad/Chromebook).
