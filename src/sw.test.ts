@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { connect } from './sw';
+
+type Call = [string, ...unknown[]];
+
+/** Een nep-SDK die elke oproep bijhoudt. */
+function fakeWin(opts: {
+  mode?: string;
+  settings?: Record<string, unknown>;
+  search?: string;
+  stored?: unknown;
+  fail?: { get?: boolean; answer?: boolean; set?: boolean };
+  slowAnswer?: boolean;
+}) {
+  const calls: Call[] = [];
+  const pending: (() => void)[] = [];
+  const session = {
+    context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: null },
+    ready: () => calls.push(['ready']),
+    progress: (d: number, t: number) => calls.push(['progress', d, t]),
+    evidence: {
+      answer: (a: unknown) => {
+        calls.push(['answer', a]);
+        if (opts.fail?.answer) return Promise.reject(new Error('answer kapot'));
+        if (opts.slowAnswer) return new Promise<void>((res) => pending.push(() => { calls.push(['answer-done']); res(); }));
+        return Promise.resolve({ reward: { xp: 0, total: 0, capped: false } });
+      },
+      milestone: (id: string) => { calls.push(['milestone', id]); return Promise.resolve({}); },
+      complete: (r: unknown) => { calls.push(['complete', r]); return Promise.resolve({}); },
+    },
+    storage: {
+      get: (k: string) => { calls.push(['get', k]); return opts.fail?.get ? Promise.reject(new Error('get kapot')) : Promise.resolve(opts.stored ?? null); },
+      set: (k: string, v: unknown) => { calls.push(['set', k, v]); return opts.fail?.set ? Promise.reject(new Error('set kapot')) : Promise.resolve(); },
+    },
+  };
+  const win = {
+    Schoolwijs: { version: '1', connect: () => Promise.resolve(session) },
+    location: { search: opts.search ?? '' },
+  } as unknown as Window & { Schoolwijs?: unknown };
+  return { win, calls, pending };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('SDK-koppeling', () => {
+  it('zonder Schoolwijs: standalone, standaardwaarden, opslag in het geheugen', async () => {
+    const sw = await connect({ location: { search: '' } } as unknown as Window);
+    expect(sw.mode).toBe('standalone');
+    expect(sw.themes).toEqual(['beweging', 'krachten', 'cirkelbeweging', 'gravitatie', 'energie']);
+    expect(sw.count).toBe(6);
+    expect(await sw.load()).toEqual({ guideDone: false, again: [] });
+    sw.save({ guideDone: true, again: ['slee'] });
+    expect(await sw.load()).toEqual({ guideDone: true, again: ['slee'] });
+    // De rest mag niets doen en niets breken.
+    sw.ready();
+    sw.progress(1, 6);
+    sw.answer({ item: 'x', skills: [], correct: true, hints: 0, response: '', expected: '', ms: 0 });
+    sw.milestone('eerste-oplossing');
+    await sw.complete(1, 6);
+  });
+
+  it('met Schoolwijs: instellingen gefilterd en geknipt; answer en milestone gaan door; complete wacht op lopende sends', async () => {
+    const f = fakeWin({ settings: { themes: ['beweging', 'onzin'], count: 20 }, slowAnswer: true, stored: { guideDone: true, again: ['kar', 3] } });
+    const sw = await connect(f.win);
+    expect(sw.mode).toBe('learner');
+    expect(sw.themes).toEqual(['beweging']);
+    expect(sw.count).toBe(12);
+    expect(await sw.load()).toEqual({ guideDone: true, again: ['kar'] });
+    expect(f.calls).toContainEqual(['get', 'formulejacht.v1']);
+    sw.save({ guideDone: true, again: [] });
+    expect(f.calls).toContainEqual(['set', 'formulejacht.v1', { guideDone: true, again: [] }]);
+    sw.answer({ item: 'kar', skills: ['krachten'], correct: true, hints: 0, response: 'a = 2,00 m/s²', expected: '2,00 m/s²', ms: 10 });
+    sw.milestone('eerste-oplossing');
+    sw.progress(1, 4);
+    sw.ready();
+    const done = sw.complete(1, 4);
+    await Promise.resolve();
+    expect(f.calls.some((c) => c[0] === 'complete')).toBe(false);
+    f.pending.forEach((p) => p());
+    await done;
+    const names = f.calls.map((c) => c[0]);
+    expect(names.indexOf('answer-done')).toBeLessThan(names.indexOf('complete'));
+    expect(f.calls).toContainEqual(['complete', { score: 1, max: 4 }]);
+    expect(f.calls).toContainEqual(['milestone', 'eerste-oplossing']);
+    expect(f.calls).toContainEqual(['progress', 1, 4]);
+
+    expect((await connect(fakeWin({ settings: { themes: [], count: 2.4 } }).win)).count).toBe(4);
+    expect((await connect(fakeWin({ settings: { themes: [] } }).win)).themes.length).toBe(5);
+    expect((await connect(fakeWin({ settings: { count: 'veel' } }).win)).count).toBe(6);
+    expect(await (await connect(fakeWin({ stored: 'onzin' }).win)).load()).toEqual({ guideDone: false, again: [] });
+  });
+
+  it('sw vangt fouten op', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const f = fakeWin({ fail: { get: true, answer: true, set: true } });
+    const sw = await connect(f.win);
+    expect(await sw.load()).toEqual({ guideDone: false, again: [] });
+    sw.answer({ item: 'kar', skills: ['krachten'], correct: true, hints: 0, response: '', expected: '', ms: 0 });
+    sw.save({ guideDone: true, again: [] });
+    await sw.complete(0, 4);
+    expect(f.calls).toContainEqual(['complete', { score: 0, max: 4 }]);
+    expect(warn).toHaveBeenCalled();
+    // Ook een connect die faalt, stopt de app niet.
+    const broken = { Schoolwijs: { connect: () => Promise.reject(new Error('geen speler')) }, location: { search: '' } } as unknown as Window;
+    expect((await connect(broken)).mode).toBe('standalone');
+  });
+
+  it('testparameters enkel in standalone en preview', async () => {
+    const search = '?t=boot&seed=3&gids=0';
+    expect((await connect(fakeWin({ mode: 'learner', search }).win)).params).toEqual({});
+    expect((await connect(fakeWin({ mode: 'preview', search }).win)).params).toEqual({ t: 'boot', seed: 3, gids: false });
+    expect((await connect({ location: { search } } as unknown as Window)).params).toEqual({ t: 'boot', seed: 3, gids: false });
+    expect((await connect({ location: { search: '?seed=x' } } as unknown as Window)).params).toEqual({});
+  });
+});
