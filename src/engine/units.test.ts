@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fmt, fmtGiven, sup } from './units';
 
 describe('units', () => {
-  it('fmt zoals de mockup', () => {
+  it('fmt: drie beduidende cijfers, Belgische notatie', () => {
     expect(fmt(0.1)).toBe('0,100');
     expect(fmt(15.344)).toBe('15,3');
     expect(fmt(5546)).toBe('5,55 × 10³');

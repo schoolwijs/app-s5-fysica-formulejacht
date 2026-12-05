@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "formulejacht-mechanica",
+  "title": "Formulejacht: mechanica",
+  "summary": "Los fysicavraagstukken op door formules in elkaar te pluggen en zelf om te vormen.",
+  "cover": "cover.svg",
+  "languages": ["nl"],
+  "grades": ["s5", "s6"],
+  "subjects": ["fysica"],
+  "duration": "15-25 min",
+  "modes": ["learner", "classroom"],
+  "uses": ["storage"],
+  "skills": {
+    "beweging": { "label": "Beweging: EVRB en horizontale worp (11.01.07)", "goals": [] },
+    "krachten": { "label": "Krachten: wetten van Newton (11.01.06)", "goals": [] },
+    "cirkelbeweging": { "label": "Eenparige cirkelbeweging (11.01.08)", "goals": [] },
+    "gravitatie": { "label": "Gravitatie (11.01.13)", "goals": [] },
+    "energie": { "label": "Arbeid en energie (11.01.03)", "goals": [] }
+  },
+  "errorTypes": { "verkeerde-formule": "Formule die niet bij de situatie past" },
+  "milestones": {
+    "eerste-oplossing": "Eerste vraagstuk opgelost",
+    "ketting-drie": "Drie formules aan elkaar zonder hulp",
+    "alle-themas": "Elk gekozen thema zonder hulp",
+    "lange-ketting": "Vier formules aan elkaar zonder hulp"
+  },
+  "settings": {
+    "themes": { "type": "multi", "label": "Welke thema's?", "minItems": 1,
+      "options": [
+        { "value": "beweging", "label": "Beweging" }, { "value": "krachten", "label": "Krachten" },
+        { "value": "cirkelbeweging", "label": "Cirkelbeweging" }, { "value": "gravitatie", "label": "Gravitatie" },
+        { "value": "energie", "label": "Energie" }],
+      "default": ["beweging", "krachten", "cirkelbeweging", "gravitatie", "energie"] },
+    "count": { "type": "integer", "label": "Aantal vraagstukken", "min": 4, "max": 12, "default": 6 }
+  }
+}

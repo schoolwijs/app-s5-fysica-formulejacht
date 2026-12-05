@@ -384,7 +384,7 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
-/** Het uitgewerkte voorbeeld: de boot uit de mockup. */
+/** Het uitgewerkte voorbeeld: de boot (telt niet mee in de reeks). */
 export const GUIDE: Template = {
   id: 'boot', theme: 'drijven', level: 2, title: 'De boot',
   text: 'Een roeiboot met een massa van {m} drijft op een meer. Water heeft een dichtheid van {rho}. Hoeveel water verplaatst de boot? Bereken het ondergedompelde volume.',

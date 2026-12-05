@@ -6,7 +6,7 @@ const SUP: Record<string, string> = {
 
 export const sup = (n: number | string): string => String(n).replace(/./g, (c) => SUP[c] ?? c);
 
-/** Een uitkomst: drie beduidende cijfers (zoals de mockup). */
+/** Een uitkomst: drie beduidende cijfers. */
 export function fmt(x: number, sig = 3): string {
   if (!Number.isFinite(x)) return '?';
   if (x === 0) return '0';
