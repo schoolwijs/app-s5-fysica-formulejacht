@@ -56,12 +56,15 @@ export function planSeries(themes: Theme[], count: number, stored: string[], rnd
   return queue;
 }
 
-/** Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug (binnen de reeks). */
+/**
+ * Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug (binnen de reeks), of zo laat
+ * als nog kan, maar nooit vlak na zichzelf of naast hetzelfde sjabloon. Is er geen plaats, dan niet in deze reeks
+ * (het is wel bewaard voor de volgende keer).
+ */
 export function requeue(queue: QueueItem[], pos: number, id: string): QueueItem[] {
   const j = Math.min(pos + 4, queue.length - 1);
-  if (j <= pos) return queue;
-  for (let i = j; i > pos; i--) {
-    if (queue[i].again) continue;
+  for (let i = j; i >= pos + 2; i--) {
+    if (queue[i].again || queue[i - 1].id === id || queue[i + 1]?.id === id) continue;
     const out = queue.slice();
     out[i] = { id, again: true };
     return out;

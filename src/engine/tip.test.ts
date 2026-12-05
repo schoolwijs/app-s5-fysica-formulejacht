@@ -44,6 +44,40 @@ function solve(d: Drawn, start: Sheet = empty, max = 40, removeBad = false): Tip
   throw new Error(`${d.t.id}: niet opgelost in ${max} stappen: ${seen.map((t) => t.k).join(', ')}`);
 }
 
+/**
+ * Volg de tips zoals een leerling in de UI: Stap terug waar de tip dat zegt (de historie gaat terug),
+ * wissen waar hij "Wis ze" zegt, en anders de aangewezen stap. Geeft null als het juiste antwoord er komt,
+ * anders wat er misging (bv. een lus).
+ */
+function follow(d: Drawn, start: Sheet, hist: Sheet[], max = 60): string | null {
+  const input = tipInput(d);
+  let sheet = start;
+  const history = hist.slice();
+  const log: string[] = [];
+  for (let i = 0; i < max; i++) {
+    const t = tip(sheet, input, history.at(-1));
+    log.push(t.k + ('undo' in t && t.undo ? '(terug)' : ''));
+    if (t.k === 'compute') {
+      const res = compute(sheet, d.values, d.t.asked);
+      if (!res.asked || !close(res.asked.value, d.truth[d.t.asked], 0.005)) return `fout antwoord op ${sheet.rows.map((r) => shape(r.eq)).join(' | ')}`;
+      return null;
+    }
+    if ((t.k === 'wrong' || t.k === 'stuck') && t.undo) {
+      const prev = history.pop();
+      if (!prev) return 'Stap terug zonder stap: ' + log.join(' > ');
+      sheet = prev;
+      continue;
+    }
+    const a: Action | null = t.k === 'wrong' || t.k === 'unneeded' || t.k === 'stuck' ? { k: 'remove', row: t.row } : tipAction(t);
+    if (!a) return 'geen actie bij ' + JSON.stringify(t);
+    const r = apply(sheet, a, mk);
+    if (isRefusal(r)) return 'geweigerd: ' + JSON.stringify(t);
+    history.push(sheet);
+    sheet = r.sheet;
+  }
+  return 'niet opgelost: ' + log.slice(0, 12).join(' > ');
+}
+
 describe('de Tip', () => {
   it('isolate vormt elke formule naar elke letter die één keer voorkomt', () => {
     const rnd = mulberry32(11);
@@ -172,17 +206,19 @@ describe('de Tip', () => {
 
   it('fout, overbodig en doodlopend', () => {
     const kv = drawProblem(template('kist-versnelling'), mulberry32(1));
-    let s = ok(empty, { k: 'place', formula: 'newton2' });
-    s = ok(s, { k: 'plugCard', formula: 'fz', row: s.rows[0].eq.id, hole: 'F_res' });
-    expect(tip(s, tipInput(kv))).toEqual({
-      k: 'wrong', row: s.rows[0].eq.id, hasPlugs: true,
-      why: 'De zwaartekracht staat loodrecht op de beweging. Ze is hier niet de resulterende kracht.',
-    });
+    const placed = ok(empty, { k: 'place', formula: 'newton2' });
+    let s = ok(placed, { k: 'plugCard', formula: 'fz', row: placed.rows[0].eq.id, hole: 'F_res' });
+    const why = 'De zwaartekracht staat loodrecht op de beweging. Ze is hier niet de resulterende kracht.';
+    // De laatste stap was de foute plug: Stap terug helpt.
+    expect(tip(s, tipInput(kv), placed)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: true, why });
+    // Na de foute plug kwam nog een andere regel: Stap terug zou die wissen, dus de Tip zegt de foute te wissen.
+    const later = ok(s, { k: 'place', formula: 'wrijving' });
+    expect(tip(later, tipInput(kv), s)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: false, why });
 
     const oa = drawProblem(template('optrekken-a'), mulberry32(1));
     s = ok(empty, { k: 'place', formula: 'erb' });
     expect(tip(s, tipInput(oa))).toEqual({
-      k: 'wrong', row: s.rows[0].eq.id, hasPlugs: false,
+      k: 'wrong', row: s.rows[0].eq.id, undo: false,
       why: 'v = Δx/Δt geldt enkel bij een constante snelheid. Hier versnelt het voertuig.',
     });
 
@@ -193,8 +229,9 @@ describe('de Tip', () => {
     const { F_z: _gone, ...noFz } = boot.truth;
     void _gone;
     s = ok(empty, { k: 'place', formula: 'archimedes' });
-    expect(tip(s, { ...tipInput(boot), truth: noFz })).toEqual({ k: 'stuck', row: s.rows[0].eq.id });
-    expect(tip(empty, { ...tipInput(boot), truth: { m: 100, rho: 1000, g: 9.81 } })).toEqual({ k: 'stuck', row: '' });
+    expect(tip(s, { ...tipInput(boot), truth: noFz }, empty)).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: true });
+    expect(tip(s, { ...tipInput(boot), truth: noFz })).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: false });
+    expect(tip(empty, { ...tipInput(boot), truth: { m: 100, rho: 1000, g: 9.81 } })).toEqual({ k: 'stuck', row: '', undo: false });
   });
 
   it('tip na willekeurig spel', () => {
@@ -205,19 +242,60 @@ describe('de Tip', () => {
         const d = drawProblem(template(id), rnd);
         const input = tipInput(d);
         let sheet = empty;
+        const history: Sheet[] = [];
         let done = 0;
         for (let tries = 0; done < 30 && tries < 500; tries++) {
           const a = randomAction(sheet, rnd);
           if (!a) continue;
           const r = apply(sheet, a, mk);
           if (isRefusal(r)) continue;
+          history.push(sheet);
           sheet = r.sheet;
           done++;
           expect(() => tip(sheet, input), `${id}/${seed} na ${JSON.stringify(a)}`).not.toThrow();
         }
         expect(done).toBe(30);
-        solve(d, sheet, 60, true);
+        expect(follow(d, sheet, history), `${id}/${seed}`).toBeNull();
       }
+  });
+
+  it('vanaf elke juiste start van één of twee stappen leidt de tip naar de oplossing (zonder lus)', () => {
+    const fails: string[] = [];
+    for (const t of ALL) {
+      const d = drawProblem(t, mulberry32(4242));
+      type S = { sheet: Sheet; hist: Sheet[]; path: string };
+      let level: S[] = [{ sheet: empty, hist: [], path: '' }];
+      for (let depth = 1; depth <= 2; depth++) {
+        const next: S[] = [];
+        for (const s of level) {
+          const acts: Action[] = [];
+          for (const F of FORMULAS) {
+            acts.push({ k: 'place', formula: F.id });
+            for (const row of s.sheet.rows)
+              for (const hole of new Set(atomsOf([...row.eq.l, ...row.eq.r]).map((x) => x.atom)))
+                if (!isConst(hole) && !(hole in d.values)) acts.push({ k: 'plugCard', formula: F.id, row: row.eq.id, hole });
+          }
+          for (const a of acts) {
+            const r = apply(s.sheet, a, mk);
+            if (isRefusal(r) || !r.sheet.rows.every((x) => holds(x.eq, d.truth) === true)) continue;
+            const ns: S = { sheet: r.sheet, hist: [...s.hist, s.sheet], path: `${s.path} > ${a.k} ${'formula' in a ? a.formula : ''}${'hole' in a ? '→' + a.hole : ''}` };
+            const res = follow(d, ns.sheet, ns.hist);
+            if (res) fails.push(`${t.id}${ns.path}: ${res}`);
+            next.push(ns);
+          }
+        }
+        level = next;
+      }
+    }
+    expect(fails.slice(0, 8)).toEqual([]);
+  });
+
+  it('een overbodige regel boven een foute: de tip draait niet rond', () => {
+    const d = drawProblem(template('kist-resultante'), mulberry32(1));
+    const s1 = ok(empty, { k: 'place', formula: 'arbeid' });
+    const s2 = ok(s1, { k: 'place', formula: 'newton2' });
+    const s3 = ok(s2, { k: 'plugCard', formula: 'wrijving', row: s2.rows[1].eq.id, hole: 'F_res' });
+    expect(follow(d, s3, [empty, s1, s2])).toBeNull();
   });
 
   it('tip is snel genoeg', () => {

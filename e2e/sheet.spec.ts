@@ -1,3 +1,4 @@
+import { GUIDE, TEMPLATES } from '../src/content/problems';
 import { expect, test } from '@playwright/test';
 import { card, center, fac, finger, hole, mouseDrag, noPageScroll, row, side, tap, tapCard, touchDrag } from './helpers';
 
@@ -178,6 +179,15 @@ for (const [w, h] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 6
     }
   });
 }
+
+test('gsm: wat gevraagd is, staat altijd in beeld', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 670 });
+  for (const t of [...TEMPLATES, GUIDE]) {
+    await page.goto(`/?t=${t.id}&seed=1`);
+    const chip = page.locator('.asked-chip');
+    await expect(chip, t.id).toBeInViewport({ ratio: 1 });
+  }
+});
 
 test('digibord', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 870 });

@@ -180,14 +180,14 @@ export class SheetView {
   hint(): void {
     if (this.busy || this.dead) return;
     this.hooks.onHint?.();
-    this.showTip(findTip(this.state, tipInput(this.problem)));
+    this.showTip();
   }
 
   /**
    * Laat oplichten wat je moet slepen (src) en waarheen (dst), met één zin; weg bij de volgende wijziging.
    * Zonder argument: de tip voor het blad zoals het nu is (telt niet als hint; voor het voorbeeld).
    */
-  showTip(t: Tip = findTip(this.state, tipInput(this.problem))): void {
+  showTip(t: Tip = findTip(this.state, tipInput(this.problem), this.history.at(-1))): void {
     if (this.dead) return;
     this.tip = t;
     this.sel = null;
@@ -497,7 +497,7 @@ export class SheetView {
         mark(this.computeBtn, 'src');
         break;
       case 'wrong':
-        if (t.hasPlugs) {
+        if (t.undo) {
           mark(this.undoBtn, 'src');
           mark(row(t.row));
         } else mark(grip(t.row), 'src');
@@ -506,8 +506,10 @@ export class SheetView {
         mark(grip(t.row), 'src');
         break;
       case 'stuck':
-        mark(this.undoBtn, 'src');
-        mark(row(t.row));
+        if (t.undo) {
+          mark(this.undoBtn, 'src');
+          mark(row(t.row));
+        } else mark(grip(t.row), 'src');
         break;
     }
   }

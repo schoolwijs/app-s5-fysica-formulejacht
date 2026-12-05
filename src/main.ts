@@ -40,8 +40,15 @@ async function main() {
   let score = 0;
 
   // "Volgende" doet enkel iets als er een volgende stap klaarstaat; een tweede klik vindt niets meer.
+  // Volgende verschijnt waar Reken uit stond: de tweede klik van een dubbelklik mag "Juist" niet overslaan.
   let onNext: (() => void) | null = null;
+  let nextFrom = 0;
+  const armNext = (go: () => void) => {
+    onNext = go;
+    nextFrom = performance.now() + 400;
+  };
   document.getElementById('next')!.addEventListener('click', () => {
+    if (performance.now() < nextFrom) return;
     const go = onNext;
     onNext = null;
     go?.();
@@ -68,7 +75,7 @@ async function main() {
             saved.guideDone = true;
             sw.save(saved);
           }
-          onNext = () => problem();
+          armNext(() => problem());
         },
       },
       { pill: UI.example },
@@ -128,11 +135,11 @@ async function main() {
       sw.save(saved);
     }
     if (!o.correct) queue = requeue(queue, pos, t.id);
-    onNext = () => {
+    armNext(() => {
       pos++;
       if (pos < total) problem();
       else finish();
-    };
+    });
   }
 
   let completed = false;

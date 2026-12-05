@@ -6,6 +6,19 @@ let n = 0;
 const mk = () => `t${n++}`;
 
 describe('evaluate', () => {
+  it('holds: een juiste regel met haakjes die op 0 uitkomen, blijft juist (afrondingsfouten)', () => {
+    let n = 0;
+    const eq = parseEq('(a*Dt^2/2 - Dx)/Dt = 0 - v0', () => `h${n++}`);
+    let x = 0.37;
+    for (let i = 0; i < 200; i++) {
+      x = (x * 9301 + 49297) % 233280 / 233280;
+      const a = 0.5 + x * 9;
+      const Dt = 1 + ((x * 7919) % 1) * 40;
+      const truth = { a, Dt, Dx: (a * Dt * Dt) / 2, v0: 0 };
+      expect(holds(eq, truth), JSON.stringify(truth)).toBe(true);
+    }
+  });
+
   it('rekent sommen, producten en groepen uit', () => {
     expect(evalTerms(parseEq('Dx = v0*Dt + a*Dt^2/2', mk).r, { v0: 2, Dt: 3, a: 4 })).toBe(24);
     expect(evalTerms(parseEq('x = (a+b)^2*c', mk).r, { a: 1, b: 2, c: 3 })).toBe(27);

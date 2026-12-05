@@ -47,11 +47,12 @@ describe('tipText', () => {
 
   it('rekenen, fout, overbodig en doodlopend', () => {
     expect(tipText({ k: 'compute' }, none)).toBe('Druk op Reken uit.');
-    expect(tipText({ k: 'wrong', row: 'x', why: 'Uitleg.', hasPlugs: true }, none)).toBe('Uitleg. Zet die stap terug met Stap terug.');
-    expect(tipText({ k: 'wrong', row: 'x', why: null, hasPlugs: false }, none)).toBe(
+    expect(tipText({ k: 'wrong', row: 'x', why: 'Uitleg.', undo: true }, none)).toBe('Uitleg. Zet die stap terug met Stap terug.');
+    expect(tipText({ k: 'wrong', row: 'x', why: null, undo: false }, none)).toBe(
       'Deze formule klopt niet in deze situatie. Wis ze: sleep ze van het blad.',
     );
     expect(tipText({ k: 'unneeded', row: 'x' }, none)).toBe('Deze formule heb je hier niet nodig. Wis ze: sleep ze van het blad.');
-    expect(tipText({ k: 'stuck', row: 'x' }, none)).toBe('Deze weg loopt dood. Zet een stap terug met Stap terug.');
+    expect(tipText({ k: 'stuck', row: 'x', undo: true }, none)).toBe('Deze weg loopt dood. Zet een stap terug met Stap terug.');
+    expect(tipText({ k: 'stuck', row: 'x', undo: false }, none)).toBe('Deze weg loopt dood. Wis ze: sleep ze van het blad.');
   });
 });

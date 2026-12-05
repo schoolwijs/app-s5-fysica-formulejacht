@@ -32,9 +32,11 @@ export function symbolNode(atom: string): HTMLElement {
 export function richText(text: string): (string | Node)[] {
   const out: (string | Node)[] = [];
   let last = 0;
-  for (const m of text.matchAll(/(?<![\p{L}\d])(\p{L})_([\p{L}\d]+)/gu)) {
-    out.push(text.slice(last, m.index));
-    out.push(h('span', 'sym', m[1], h('sub', '', m[2])));
+  // Zonder lookbehind: die kent Safari pas vanaf 16.4 (een oudere iPad zou de hele app niet starten).
+  for (const m of text.matchAll(/(^|[^\p{L}\d])(\p{L})_([\p{L}\d]+)/gu)) {
+    const start = m.index! + m[1].length;
+    out.push(text.slice(last, start));
+    out.push(h('span', 'sym', m[2], h('sub', '', m[3])));
     last = m.index! + m[0].length;
   }
   out.push(text.slice(last));

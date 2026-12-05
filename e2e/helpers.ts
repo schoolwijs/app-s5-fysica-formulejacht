@@ -103,6 +103,11 @@ export async function followTips(page: Page, opts: { click?: boolean; beforeComp
       await mouseDrag(page, src, dst);
       continue;
     }
+    // "Wis ze: sleep ze van het blad": de greep licht op, zonder doel.
+    if (await src.evaluate((el) => el.classList.contains('grip'))) {
+      await mouseDrag(page, src, page.locator('#list'));
+      continue;
+    }
     const isCompute = await src.evaluate((el) => el.id === 'compute');
     if (isCompute) await opts.beforeCompute?.();
     await src.click();

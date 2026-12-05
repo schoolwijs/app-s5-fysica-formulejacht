@@ -53,12 +53,29 @@ describe('reeks', () => {
   it('requeue', () => {
     const q: QueueItem[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, again: false }));
     expect(requeue(q, 0, 'x')[4]).toEqual({ id: 'x', again: true });
-    expect(requeue(q, 4, 'x')[5]).toEqual({ id: 'x', again: true });
+    // Nooit meteen het volgende vraagstuk: dan is er geen plaats meer (het komt de volgende keer terug).
+    expect(requeue(q, 4, 'x')).toEqual(q);
     expect(requeue(q, 5, 'x')).toEqual(q);
     const withAgain = q.map((x, i) => (i === 4 ? { ...x, again: true } : x));
     const r = requeue(withAgain, 0, 'x');
     expect(r[4]).toEqual({ id: 'e', again: true });
     expect(r[3]).toEqual({ id: 'x', again: true });
     expect(q[4]).toEqual({ id: 'e', again: false }); // de invoer verandert niet
+  });
+
+  it('requeue zet een sjabloon nooit naast zichzelf, ook niet als alles terugkomt', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const count of [4, 6, 12]) {
+        let q = planSeries(['beweging', 'krachten', 'energie'], count, [], mulberry32(seed));
+        // Een leerling die bij elk vraagstuk hulp nodig heeft.
+        for (let pos = 0; pos < q.length; pos++) {
+          const before = q;
+          q = requeue(q, pos, q[pos].id);
+          const i = q.findIndex((x, k) => x !== before[k]);
+          if (i >= 0) expect(i, `seed ${seed}, count ${count}, pos ${pos}`).toBeGreaterThanOrEqual(pos + 2);
+        }
+        for (let i = 1; i < q.length; i++) expect(q[i].id, `seed ${seed}, count ${count}: ${q.map((x) => x.id).join(' ')}`).not.toBe(q[i - 1].id);
+      }
+    }
   });
 });

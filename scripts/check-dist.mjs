@@ -16,6 +16,9 @@ for (const tag of ['src="/_sdk/v1.js"', 'href="/_sdk/v1/theme.css"']) if (!html.
 const urls = (html.match(/https?:\/\/[^\s"'<>)]*/g) ?? []).filter((u) => !u.startsWith('http://www.w3.org/'));
 if (urls.length) fail(`index.html verwijst naar buiten: ${[...new Set(urls)].slice(0, 5).join(', ')}`);
 
+// Een regex-lookbehind is op Safari vóór 16.4 (oudere iPads) een syntaxfout: dan start de hele app niet.
+if (/\(\?<[=!]/.test(html)) fail('index.html bevat een regex-lookbehind ((?<= of (?<!), die oudere iPads niet kennen');
+
 for (const bad of ['eval(', 'new Function', 'alert(', 'confirm(', 'prompt(', 'localStorage', 'indexedDB', 'document.cookie'])
   if (html.includes(bad)) fail(`index.html bevat ${bad}`);
 

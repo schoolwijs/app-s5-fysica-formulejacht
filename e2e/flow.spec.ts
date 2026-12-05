@@ -67,6 +67,7 @@ test('dubbelklik', async ({ page }) => {
     b.click();
   });
   await expect(page.locator('#feedback')).toContainText('Juist:');
+  await page.waitForTimeout(500); // Volgende neemt pas kliks aan als de leerling "Juist" kon zien
   await page.evaluate(() => {
     const b = document.getElementById('next')!;
     b.click();
@@ -77,6 +78,21 @@ test('dubbelklik', async ({ page }) => {
   const answers = await callsOf(page, 'answer');
   expect(answers).toHaveLength(1);
   expect(answers[0][0]).toMatchObject({ item: 'fietser', correct: true, hints: 0 });
+});
+
+test('een echte dubbelklik op Reken uit slaat "Juist" niet over', async ({ page }) => {
+  for (const [w, hgt] of [[1366, 550], [390, 670]] as const) {
+    await page.setViewportSize({ width: w, height: hgt });
+    await page.goto('/?t=fietser&seed=1');
+    await mouseDrag(page, card(page, 'erb'), page.locator('#sheet'));
+    const b = (await page.locator('#compute').boundingBox())!;
+    // De tweede klik valt waar nu Volgende staat.
+    await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout(300);
+    await expect(page.locator('#feedback')).toContainText('Juist:');
+    await expect(page.locator('#next')).toBeVisible();
+    await expect(page.locator('#end')).toBeHidden();
+  }
 });
 
 test('falende SDK', async ({ page }) => {

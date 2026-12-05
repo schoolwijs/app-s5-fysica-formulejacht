@@ -64,9 +64,24 @@ export function holds(eq: Eq, truth: Values, tol = 1e-6): boolean | null {
   const R = evalTerms(eq.r, truth);
   if (Number.isNaN(L) || Number.isNaN(R)) return false;
   if (L === 0 && R === 0) return true;
-  // De schaal is ook de grootste term: "0 = F_m − F_w − F_res" valt dan niet om door afrondingsfouten.
-  const scale = Math.max(Math.abs(L), Math.abs(R), ...[...eq.l, ...eq.r].map((t) => Math.abs(evalTerms([t], truth))));
+  // De schaal is de grootte van de termen, ook binnen haakjes: "0 = F_m − F_w − F_res" of
+  // "(a·Δt²/2 − Δx)/Δt = −v₀" met v₀ = 0 vallen dan niet om door afrondingsfouten.
+  const scale = Math.max(Math.abs(L), Math.abs(R), magnitude(eq.l, truth), magnitude(eq.r, truth));
   return Math.abs(L - R) <= tol * scale;
+}
+
+/** De som van de groottes van de termen, haakjes meegerekend: de schaal van de afrondingsfouten. */
+function magnitude(terms: Term[], v: Values): number {
+  let sum = 0;
+  for (const t of terms) {
+    let p = 1;
+    for (const f of t.facs) {
+      const inner = f.k === 'group' && f.exp > 0 ? magnitude(f.terms, v) : Math.abs(f.k === 'atom' ? atomValue(f.atom, v) : evalTerms(f.terms, v));
+      p *= inner ** f.exp;
+    }
+    sum += Math.abs(p);
+  }
+  return sum;
 }
 
 /** Gelijk binnen een relatieve marge (standaard 1%). NaN of oneindig is nooit gelijk. */

@@ -81,26 +81,33 @@ function applyOne(eq: Eq, a: Action): Eq | null {
 
 const isoCache = new Map<string, Eq | null>();
 
+/** Vormt een regel om tot "target = …" (target links) met de stappen van nextAlgebra, of null als dat niet lukt. */
+function isolateEq(eq: Eq, target: string, values: Values): Eq | null {
+  for (let i = 0; i < 30; i++) {
+    const a = nextAlgebra(eq, target, values);
+    if (a === 'done') return headAtom(eq, 'l') === target ? eq : swap(eq);
+    const next = a && applyOne(eq, a);
+    if (!next) return null;
+    eq = next;
+  }
+  return null;
+}
+
 /** Vormt een formule om tot "target = …" (target links), of null als dat niet lukt. */
 export function isolate(src: string, target: string, values: Values): Eq | null {
   const key = `${src}|${target}`;
   if (isoCache.has(key)) return isoCache.get(key)!;
-  let result: Eq | null = null;
-  let eq = parseEq(src, tmpId);
-  if (!isConst(target) && atomsOf([...eq.l, ...eq.r]).filter((a) => a.atom === target).length === 1) {
-    for (let i = 0; i < 30; i++) {
-      const a = nextAlgebra(eq, target, values);
-      if (a === 'done') {
-        result = headAtom(eq, 'l') === target ? eq : swap(eq);
-        break;
-      }
-      const next = a && applyOne(eq, a);
-      if (!next) break;
-      eq = next;
-    }
-  }
+  const eq = parseEq(src, tmpId);
+  const once = !isConst(target) && atomsOf([...eq.l, ...eq.r]).filter((a) => a.atom === target).length === 1;
+  const result = once ? isolateEq(eq, target, values) : null;
   isoCache.set(key, result);
   return result;
+}
+
+/** Komt de Tip vanaf deze regel echt tot Reken uit: het gevraagde alleen, aan de andere kant enkel gegevens? */
+function solvable(eq: Eq, asked: string, values: Values): boolean {
+  const iso = isolateEq(eq, asked, values);
+  return !!iso && readySide(iso, values) !== null;
 }
 
 // ---------- Kloppen en afhangen ----------
@@ -182,10 +189,13 @@ export function shortestRoute(sheet: Sheet, input: TipInput): Route | null {
     return es;
   };
 
+  // Een doel: geen open onbekenden meer, het gevraagde erin, en het gevraagde is er ook alleen uit te zetten
+  // (anders wijst de Tip een plug aan die op een vierkantsvergelijking uitkomt, en daarna "doodlopend").
   const info = (eq: Eq) => {
     const open = openUnknowns(eq, input);
     const withAsked = hasAtom(eq, asked) && dependsOn(eq, asked, truth);
-    return { open, key: [...open].sort().join(',') + '|' + withAsked, goal: open.length === 0 && withAsked };
+    const goal = open.length === 0 && withAsked && solvable(eq, asked, values);
+    return { open, key: [...open].sort().join(',') + '|' + withAsked, goal };
   };
 
   const rowStarts: State[] = [];
@@ -255,7 +265,7 @@ export function level(input: TipInput): number | null {
 // ---------- De tip ----------
 
 export type Tip =
-  | { k: 'wrong'; row: string; why: string | null; hasPlugs: boolean }
+  | { k: 'wrong'; row: string; why: string | null; undo: boolean } // undo: Stap terug helpt, anders wissen
   | { k: 'unneeded'; row: string }
   | { k: 'place'; formula: string }
   | { k: 'helper'; formula: string; atom: string }
@@ -263,7 +273,7 @@ export type Tip =
   | { k: 'plug-row'; from: string; row: string; hole: string }
   | { k: 'algebra'; row: string; action: Action }
   | { k: 'compute' }
-  | { k: 'stuck'; row: string };
+  | { k: 'stuck'; row: string; undo: boolean };
 
 /** De uitleg van een gekende valkuil die in deze regel gebruikt werd. */
 export function trapWhy(r: Row, traps: Trap[]): string | null {
@@ -272,19 +282,25 @@ export function trapWhy(r: Row, traps: Trap[]): string | null {
   return t?.why ?? null;
 }
 
-/** De eerste regel die past: fout, overbodig, een nieuwe formule, een volgende stap, algebra, Reken uit, doodlopend. */
-export function tip(sheet: Sheet, input: TipInput): Tip {
+/**
+ * De eerste regel die past: fout, overbodig, een nieuwe formule, een volgende stap, algebra, Reken uit, doodlopend.
+ * `prev` is het blad van vóór de laatste stap (wat Stap terug teruggeeft). "Stap terug" raadt de Tip enkel aan als
+ * die laatste stap deze regel veranderde; anders zou Stap terug iets anders terugdraaien (en de Tip rondlopen),
+ * en zegt hij de regel te wissen.
+ */
+export function tip(sheet: Sheet, input: TipInput, prev?: Sheet): Tip {
+  const touched = (r: Row) => !!prev && prev.rows.find((x) => x.eq.id === r.eq.id) !== r;
   for (const r of sheet.rows) {
     const h = holds(r.eq, input.truth);
-    if (h === false) return { k: 'wrong', row: r.eq.id, why: trapWhy(r, input.traps), hasPlugs: r.plugs.length > 0 };
+    if (h === false) return { k: 'wrong', row: r.eq.id, why: trapWhy(r, input.traps), undo: r.plugs.length > 0 && touched(r) };
     if (h === null) return { k: 'unneeded', row: r.eq.id };
   }
+  const stuck = (r: Row | undefined): Tip => ({ k: 'stuck', row: r ? r.eq.id : '', undo: !!r && touched(r) });
 
   const route = shortestRoute(sheet, input);
   if (!route) {
     const withAsked = sheet.rows.filter((r) => hasAtom(r.eq, input.asked));
-    const r = withAsked[withAsked.length - 1] ?? sheet.rows[sheet.rows.length - 1];
-    return { k: 'stuck', row: r ? r.eq.id : '' };
+    return stuck(withAsked[withAsked.length - 1] ?? sheet.rows[sheet.rows.length - 1]);
   }
   if ('formula' in route.from) return { k: 'place', formula: route.from.formula };
 
@@ -292,21 +308,24 @@ export function tip(sheet: Sheet, input: TipInput): Tip {
   const main = sheet.rows.find((r) => r.eq.id === mainId)!;
   if (route.steps.length) {
     const s = route.steps[0];
-    const helperRow = sheet.rows.find((r) => r !== main && r.base === s.formula && hasAtom(r.eq, s.head));
+    // Een hulpregel op het blad gebruik je enkel als ze nog tot "head = …" om te vormen is.
+    const helperRow = sheet.rows.find(
+      (r) => r !== main && r.base === s.formula && hasAtom(r.eq, s.head) && isolateEq(r.eq, s.head, input.values) !== null,
+    );
     if (helperRow) {
       if (heads(helperRow.eq).some((side) => headAtom(helperRow.eq, side) === s.head))
         return { k: 'plug-row', from: helperRow.eq.id, row: main.eq.id, hole: s.hole };
       const a = nextAlgebra(helperRow.eq, s.head, input.values);
-      return a && a !== 'done' ? { k: 'algebra', row: helperRow.eq.id, action: a } : { k: 'stuck', row: helperRow.eq.id };
+      return a && a !== 'done' ? { k: 'algebra', row: helperRow.eq.id, action: a } : stuck(helperRow);
     }
     if (!s.helper) return { k: 'plug-card', formula: s.formula, row: main.eq.id, hole: s.hole };
     return { k: 'helper', formula: s.formula, atom: s.head };
   }
 
   const a = nextAlgebra(main.eq, input.asked, input.values);
-  if (a === 'done') return readySide(main.eq, input.values) ? { k: 'compute' } : { k: 'stuck', row: main.eq.id };
+  if (a === 'done') return readySide(main.eq, input.values) ? { k: 'compute' } : stuck(main);
   if (a) return { k: 'algebra', row: main.eq.id, action: a };
-  return { k: 'stuck', row: main.eq.id };
+  return stuck(main);
 }
 
 /** De actie die de tip aanwijst, of null als de tip geen actie is. */

@@ -147,11 +147,11 @@ export function tipText(t: Tip, eq: (row: string) => Eq | undefined): string {
     case 'compute':
       return 'Druk op Reken uit.';
     case 'wrong':
-      return (t.why ?? 'Deze formule klopt niet in deze situatie.') + (t.hasPlugs ? UNDO_STEP : WIPE);
+      return (t.why ?? 'Deze formule klopt niet in deze situatie.') + (t.undo ? UNDO_STEP : WIPE);
     case 'unneeded':
       return 'Deze formule heb je hier niet nodig.' + WIPE;
     case 'stuck':
-      return 'Deze weg loopt dood. Zet een stap terug met Stap terug.';
+      return 'Deze weg loopt dood.' + (t.undo ? ' Zet een stap terug met Stap terug.' : WIPE);
   }
 }
 

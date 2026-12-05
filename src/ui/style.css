@@ -421,6 +421,8 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
   }
   .problem-text.open { -webkit-line-clamp: unset; }
   .givens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  /* Wat gevraagd is, staat vooraan: de gegevens schuiven er desnoods achter uit beeld. */
+  .asked-chip { order: -1; }
   .chip { font-size: 0.82rem; }
   .eq-row { font-size: 1.2em; }
   .sheet-scroll { padding: 2.9rem 1rem 0.75rem; }
