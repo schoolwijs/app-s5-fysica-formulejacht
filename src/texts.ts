@@ -177,6 +177,10 @@ export const UI = {
   expTitle: 'Sleep naar de andere kant: de macht gaat naar beide kanten',
   negTitle: 'Sleep naar de andere kant: beide kanten maal −1',
   cardLabel: (name: string) => `${name}. Kies om op het blad te zetten.`,
+  example: 'Voorbeeld',
+  count: (n: number, total: number) => `Vraagstuk ${n} van ${total}`,
+  nextLast: 'Bekijk je resultaat',
+  end: (x: number, total: number) => `Klaar! ${x} van de ${total} zonder hulp.`,
 };
 
 // ---------- Toetsenbord en schermlezer: labels ----------

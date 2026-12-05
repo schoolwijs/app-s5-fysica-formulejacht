@@ -36,12 +36,16 @@ function renderList(list: HTMLElement) {
   }
 }
 
-function renderProblem(el: HTMLElement, d: Drawn) {
+/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld". */
+export interface Head { count?: string; pill?: string }
+
+function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
   const t = d.t;
-  const count = h('span', 'count');
+  const count = h('span', 'count', top.count ?? '');
   count.id = 'count';
-  count.hidden = true;
+  count.hidden = !top.count;
   const head = h('div', 'problem-head', h('h1', '', t.title), count);
+  if (top.pill) head.insertBefore(h('span', 'badge pill', top.pill), count);
   const text = h('p', 'problem-text', d.text);
   text.onclick = () => text.classList.toggle('open');
   const givens = h('div', 'givens');
@@ -65,11 +69,31 @@ function wire() {
 }
 
 /** Toont één vraagstuk: vult #problem, #list en #sheet, met een nieuw blad. */
-export function showProblem(d: Drawn, hooks: SheetHooks): SheetView {
+export function showProblem(d: Drawn, hooks: SheetHooks, top: Head = {}): SheetView {
   current?.destroy();
   wire();
   renderList($('list'));
-  renderProblem($('problem'), d);
+  renderProblem($('problem'), d, top);
   current = new SheetView($('sheet'), $('list'), d, hooks);
   return current;
+}
+
+/** De tekst op de knop Volgende: bij het laatste vraagstuk "Bekijk je resultaat". */
+export function setNextLabel(last: boolean) {
+  const next = $('next');
+  if (last) next.textContent = UI.nextLast;
+  else next.replaceChildren('Volgende', h('span', 'long', ' vraagstuk'), ' →');
+}
+
+/** Het eindscherm: het blad verdwijnt, enkel "Klaar! x van de N zonder hulp." blijft (geen herstartknop). */
+export function showEnd(x: number, total: number) {
+  current?.destroy();
+  current = null;
+  (document.querySelector('main.app') as HTMLElement).hidden = true;
+  const end = $('end');
+  const title = h('h1', '', UI.end(x, total));
+  title.tabIndex = -1;
+  end.replaceChildren(h('div', 'end-card', h('div', 'end-icon', '🏁'), title));
+  end.hidden = false;
+  title.focus();
 }

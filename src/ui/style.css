@@ -483,3 +483,15 @@ html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { an
   border-radius: 0.75rem; padding: 0.45rem 0.8rem; animation: rise 0.2s ease-out;
 }
 .tip-icon { flex: none; }
+
+/* ---------- Voorbeeld en einde ---------- */
+.pill { background: var(--gold); color: #3b2a00; }
+.app[hidden] { display: none; }
+.end { height: 100%; display: grid; place-items: center; padding: 1rem; }
+.end[hidden] { display: none; }
+.end-card {
+  background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 2rem 2.5rem; text-align: center; max-width: 32rem; animation: rise 0.3s ease-out;
+}
+.end-icon { font-size: 2.5rem; line-height: 1; margin-bottom: 0.6rem; }
+.end h1 { margin: 0; font-size: 1.5rem; color: var(--deep); outline: none; }

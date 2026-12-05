@@ -89,6 +89,7 @@ export class SheetView {
   private shown: Shown | null = null;
   /** De tip die oplicht, tot de volgende wijziging. */
   private tip: Tip | null = null;
+  private pendingSay = '';
   private invalidNear: HTMLElement | null = null;
   private toastTimer = 0;
   private n = 0;
@@ -182,8 +183,11 @@ export class SheetView {
     this.showTip(findTip(this.state, tipInput(this.problem)));
   }
 
-  /** Laat oplichten wat je moet slepen (src) en waarheen (dst), met één zin; weg bij de volgende wijziging. */
-  showTip(t: Tip): void {
+  /**
+   * Laat oplichten wat je moet slepen (src) en waarheen (dst), met één zin; weg bij de volgende wijziging.
+   * Zonder argument: de tip voor het blad zoals het nu is (telt niet als hint; voor het voorbeeld).
+   */
+  showTip(t: Tip = findTip(this.state, tipInput(this.problem))): void {
     if (this.dead) return;
     this.tip = t;
     this.sel = null;
@@ -595,10 +599,19 @@ export class SheetView {
     this.say(X.plain(line));
   }
 
+  /** Meldt iets via aria-live; meldingen uit hetzelfde frame (een stap en de tip erna) komen samen. */
   private say(msg: string) {
     if (!msg) return;
+    if (this.pendingSay) {
+      this.pendingSay += ' ' + msg;
+      return;
+    }
+    this.pendingSay = msg;
     this.live.textContent = '';
-    requestAnimationFrame(() => (this.live.textContent = msg));
+    requestAnimationFrame(() => {
+      this.live.textContent = this.pendingSay;
+      this.pendingSay = '';
+    });
   }
 
   private specToSel(d: DragSpec): Sel {
