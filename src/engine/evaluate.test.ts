@@ -50,6 +50,9 @@ describe('evaluate', () => {
     expect(holds(eq, { m: 100, g: 9.81 })).toBeNull();
     expect(holds(parseEq('0 = 0', mk), {})).toBe(true);
     expect(holds(parseEq('x = (y)^0.5', mk), { x: 1, y: -1 })).toBe(false);
+    // Een kant die tot 0 wegvalt: afrondingsfouten tellen niet als fout.
+    expect(holds(parseEq('0 = F_m - F_w - F_res', mk), { F_m: 0.3, F_w: 0.1, F_res: 0.2 })).toBe(true);
+    expect(holds(parseEq('0 = F_m - F_w - F_res', mk), { F_m: 0.3, F_w: 0.1, F_res: 0.1 })).toBe(false);
   });
 
   it('close', () => {

@@ -64,7 +64,9 @@ export function holds(eq: Eq, truth: Values, tol = 1e-6): boolean | null {
   const R = evalTerms(eq.r, truth);
   if (Number.isNaN(L) || Number.isNaN(R)) return false;
   if (L === 0 && R === 0) return true;
-  return Math.abs(L - R) <= tol * Math.max(Math.abs(L), Math.abs(R));
+  // De schaal is ook de grootste term: "0 = F_m − F_w − F_res" valt dan niet om door afrondingsfouten.
+  const scale = Math.max(Math.abs(L), Math.abs(R), ...[...eq.l, ...eq.r].map((t) => Math.abs(evalTerms([t], truth))));
+  return Math.abs(L - R) <= tol * scale;
 }
 
 /** Gelijk binnen een relatieve marge (standaard 1%). NaN of oneindig is nooit gelijk. */
