@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
     "mockup": "vite --config vite.mockup.config.ts --host",
     "mockup:build": "vite build --config vite.mockup.config.ts",
     "test": "vitest run",

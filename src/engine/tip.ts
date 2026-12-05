@@ -265,7 +265,8 @@ export type Tip =
   | { k: 'compute' }
   | { k: 'stuck'; row: string };
 
-function trapWhy(r: Row, traps: Trap[]): string | null {
+/** De uitleg van een gekende valkuil die in deze regel gebruikt werd. */
+export function trapWhy(r: Row, traps: Trap[]): string | null {
   const used = (f: string) => r.base === f || r.plugs.some((p) => p.formula === f);
   const t = traps.find((x) => used(x.formula) && (!x.hole || r.plugs.some((p) => p.formula === x.formula && p.hole === x.hole)));
   return t?.why ?? null;

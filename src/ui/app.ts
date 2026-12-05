@@ -1,0 +1,74 @@
+// De schermindeling rond het blad: het vraagstukpaneel, de formulelijst en de knoppen in de voet.
+
+import type { Drawn } from '../content/draw';
+import { FORMULAS, THEMES } from '../content/formulas';
+import { SYMBOLS } from '../content/symbols';
+import { parseEq } from '../engine/expr';
+import { fmtGiven } from '../engine/units';
+import { UI } from '../texts';
+import { h, renderEq, symbolNode } from './render';
+import { type SheetHooks, SheetView } from './sheet';
+
+let current: SheetView | null = null;
+let wired = false;
+
+const $ = (id: string) => document.getElementById(id)!;
+
+/** De vaste formulelijst, gegroepeerd per thema (plus Drijven voor de boot). */
+function renderList(list: HTMLElement) {
+  if (list.querySelector('.card')) return;
+  let n = 0;
+  const mkId = () => `k${n++}`;
+  const label = (g: string) => THEMES.find((t) => t.id === g)?.label ?? 'Drijven';
+  let group = '';
+  let cards: HTMLElement | null = null;
+  for (const f of FORMULAS) {
+    if (f.group !== group || !cards) {
+      group = f.group;
+      cards = h('div', 'cards');
+      list.append(h('h2', 'theme', label(group)), cards);
+    }
+    const card = h('button', 'card', h('span', 'card-name', f.name), renderEq(parseEq(f.src, mkId), 'card')) as HTMLButtonElement;
+    card.type = 'button';
+    card.dataset.formula = f.id;
+    card.setAttribute('aria-label', UI.cardLabel(f.name));
+    cards.append(card);
+  }
+}
+
+function renderProblem(el: HTMLElement, d: Drawn) {
+  const t = d.t;
+  const count = h('span', 'count');
+  count.id = 'count';
+  count.hidden = true;
+  const head = h('div', 'problem-head', h('h1', '', t.title), count);
+  const text = h('p', 'problem-text', d.text);
+  text.onclick = () => text.classList.toggle('open');
+  const givens = h('div', 'givens');
+  for (const g of t.givens) {
+    const unit = SYMBOLS[g.sym]?.unit ?? '';
+    const chip = h('span', 'chip', symbolNode(g.sym), `= ${fmtGiven(d.values[g.sym])}`, h('span', 'unit', unit));
+    chip.title = g.label;
+    givens.append(chip);
+  }
+  givens.append(h('span', 'chip asked-chip', UI.asked, symbolNode(t.asked), h('span', 'chip-label', `(${t.askedLabel})`)));
+  el.replaceChildren(head, text, givens);
+}
+
+function wire() {
+  if (wired) return;
+  wired = true;
+  $('undo').addEventListener('click', () => current?.undo());
+  $('clear').addEventListener('click', () => current?.clear());
+  $('compute').addEventListener('click', () => current?.compute());
+}
+
+/** Toont één vraagstuk: vult #problem, #list en #sheet, met een nieuw blad. */
+export function showProblem(d: Drawn, hooks: SheetHooks): SheetView {
+  current?.destroy();
+  wire();
+  renderList($('list'));
+  renderProblem($('problem'), d);
+  current = new SheetView($('sheet'), $('list'), d, hooks);
+  return current;
+}
