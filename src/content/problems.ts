@@ -26,6 +26,12 @@ const g = fixed('g', 'valversnelling', 9.81);
 const G = fixed('G', 'gravitatieconstante', 6.67e-11);
 const EARTH = fixed('M', 'massa van de aarde', 5.97e24);
 const REST = fixed('v0', 'beginsnelheid (vanuit rust)', 0);
+const LIGHT = fixed('c', 'lichtsnelheid', 3e8);
+const K_C = fixed('kC', 'constante van Coulomb', 8.99e9);
+const MU0 = fixed('mu0', 'magnetische permeabiliteit van vacuüm', 1.26e-6);
+const E_CHARGE = 1.6e-19; // C, in absolute waarde
+const ELECTRON = [fixed('q', 'lading van het elektron', E_CHARGE), fixed('m', 'massa van het elektron', 9.11e-31)];
+const PROTON = [fixed('q', 'lading van het proton', E_CHARGE), fixed('m', 'massa van het proton', 1.67e-27)];
 
 const TRAP_ERB: Trap = { formula: 'erb', why: 'v = Δx/Δt geldt enkel bij een constante snelheid. Hier versnelt het voertuig.' };
 const TRAP_FZ_RES: Trap = {
@@ -48,6 +54,19 @@ function orbit(r: number, M: number, Gc: number): Values {
   const acc = (Gc * M) / r ** 2;
   const T = (2 * Math.PI * r) / v;
   return { m, r, M, G: Gc, v, F_g: F, F_c: F, a_c: acc, g: acc, T, omega: v / r, f: 1 / T };
+}
+
+/** Het atoommodel van Bohr: de elektrische kracht van de kern is de centripetale kracht op het elektron. */
+function bohr(v: Values): Values {
+  const F_e = (v.kC * v.q1 * v.q2) / v.r ** 2;
+  const speed = Math.sqrt((F_e * v.r) / v.m);
+  return { F_e, F_c: F_e, v: speed, E_k: (v.m * speed ** 2) / 2, T: (2 * Math.PI * v.r) / speed, ...v };
+}
+
+/** Een geladen deeltje dat loodrecht een magnetisch veld binnenvliegt: de lorentzkracht is de centripetale kracht. */
+function magnetCircle(v: Values): Values {
+  const F_L = v.q * v.v * v.B;
+  return { F_L, F_c: F_L, E_k: (v.m * v.v ** 2) / 2, r: (v.m * v.v) / (v.q * v.B), ...v };
 }
 
 /** Een kist of slee die over de vloer schuift, met wrijving. */
@@ -381,6 +400,225 @@ export const TEMPLATES: Template[] = [
       return { F_z, F_N: F_z, F_w: F, F, F_m: F, P: F * v.v, ...v };
     },
     traps: [TRAP_FZ_F],
+  },
+  // ---------- Energie: E = m·c² ----------
+  {
+    id: 'kernsplijting', theme: 'energie', level: 1, title: 'Kernsplijting',
+    text: 'Bij de splijting van één uraniumkern verdwijnt {m} massa. Hoeveel energie komt daarbij vrij? De lichtsnelheid is {c}.',
+    givens: [range('m', 'massadefect', 2e-28, 4e-28, 1e-29), LIGHT],
+    asked: 'E', askedLabel: 'vrijgekomen energie',
+    truth: (v) => ({ E: v.m * v.c ** 2, ...v }),
+  },
+  {
+    id: 'rustenergie', theme: 'energie', level: 1, title: 'Massa uit energie',
+    text: 'Een deeltje heeft een rustenergie van {E}. Hoe groot is de massa van het deeltje? De lichtsnelheid is {c}.',
+    givens: [range('E', 'rustenergie', 1e-11, 9e-11, 1e-12), LIGHT],
+    asked: 'm', askedLabel: 'massa',
+    truth: (v) => ({ m: v.E / v.c ** 2, ...v }),
+  },
+  {
+    id: 'zon', theme: 'energie', level: 2, title: 'De zon verliest massa',
+    text: 'De zon straalt een vermogen van {P} uit. Die energie komt uit kernfusie, waarbij massa verdwijnt. Hoeveel massa verliest de zon in {Dt}? De lichtsnelheid is {c}.',
+    givens: [range('P', 'vermogen van de zon', 3.7e26, 3.9e26, 1e24), range('Dt', 'tijdsduur', 1, 60, 1), LIGHT],
+    asked: 'm', askedLabel: 'massaverlies',
+    truth: (v) => {
+      const W = v.P * v.Dt;
+      return { W, E: W, m: W / v.c ** 2, ...v };
+    },
+  },
+  {
+    id: 'kerncentrale', theme: 'energie', level: 2, title: 'De kerncentrale',
+    text: 'In een kerncentrale wordt in één jaar ({Dt}) {m} massa omgezet in energie. Hoe groot is het gemiddelde vermogen? De lichtsnelheid is {c}.',
+    givens: [range('m', 'omgezette massa', 0.5, 1.5, 0.1), fixed('Dt', 'één jaar', 3.15e7), LIGHT],
+    asked: 'P', askedLabel: 'vermogen',
+    truth: (v) => {
+      const E = v.m * v.c ** 2;
+      return { E, W: E, P: E / v.Dt, ...v };
+    },
+  },
+
+  // ---------- Coulomb ----------
+  {
+    id: 'twee-ladingen', theme: 'coulomb', level: 1, title: 'Twee geladen bolletjes',
+    text: 'Twee kleine bolletjes dragen een lading van {q1} en {q2}. Ze liggen {r} van elkaar. Hoe groot is de elektrische kracht tussen de bolletjes?',
+    givens: [
+      range('q1', 'lading van het eerste bolletje', 1e-6, 9e-6, 1e-7), range('q2', 'lading van het tweede bolletje', 1e-6, 9e-6, 1e-7),
+      range('r', 'afstand tussen de bolletjes', 0.05, 0.5, 0.01), K_C,
+    ],
+    asked: 'F_e', askedLabel: 'elektrische kracht',
+    truth: (v) => ({ F_e: (v.kC * v.q1 * v.q2) / v.r ** 2, ...v }),
+  },
+  {
+    id: 'afstand-ladingen', theme: 'coulomb', level: 1, title: 'Hoe ver uit elkaar?',
+    text: 'Twee kleine bolletjes dragen een lading van {q1} en {q2}. Ze stoten elkaar af met een kracht van {F_e}. Hoe ver liggen de bolletjes van elkaar?',
+    givens: [
+      range('q1', 'lading van het eerste bolletje', 1e-6, 5e-6, 1e-7), range('q2', 'lading van het tweede bolletje', 1e-6, 5e-6, 1e-7),
+      range('F_e', 'elektrische kracht', 0.5, 5, 0.1), K_C,
+    ],
+    asked: 'r', askedLabel: 'afstand',
+    truth: (v) => ({ r: Math.sqrt((v.kC * v.q1 * v.q2) / v.F_e), ...v }),
+  },
+  {
+    id: 'veld-puntlading', theme: 'coulomb', level: 1, title: 'Het veld van een puntlading',
+    text: 'Een puntlading van {Q} zit in de lucht. Hoe groot is de elektrische veldsterkte op {r} van de lading?',
+    givens: [range('Q', 'lading', 1e-9, 9e-9, 1e-10), range('r', 'afstand tot de lading', 0.05, 0.5, 0.01), K_C],
+    asked: 'Eveld', askedLabel: 'elektrische veldsterkte',
+    truth: (v) => ({ Eveld: (v.kC * v.Q) / v.r ** 2, ...v }),
+  },
+  {
+    id: 'kracht-in-veld', theme: 'coulomb', level: 1, title: 'Een stofdeeltje in een veld',
+    text: 'Een stofdeeltje met een lading van {q} zit in een elektrisch veld met een veldsterkte van {Eveld}. Hoe groot is de elektrische kracht op het deeltje?',
+    givens: [range('q', 'lading van het deeltje', 1e-9, 9e-9, 1e-10), range('Eveld', 'elektrische veldsterkte', 1000, 9000, 100)],
+    asked: 'F_e', askedLabel: 'elektrische kracht',
+    truth: (v) => ({ F_e: v.Eveld * v.q, ...v }),
+  },
+  {
+    id: 'elektronenkanon', theme: 'coulomb', level: 2, title: 'Het elektronenkanon',
+    text: 'In een elektronenkanon versnelt een spanning van {U} een elektron vanuit rust. Het elektron heeft een lading van {q} (in absolute waarde) en een massa van {m}. Hoe snel vliegt het elektron uit het kanon?',
+    givens: [range('U', 'versnelspanning', 100, 2000, 50), ...ELECTRON],
+    asked: 'v', askedLabel: 'snelheid',
+    truth: (v) => {
+      const W = v.q * v.U;
+      return { W, E_k: W, v: Math.sqrt((2 * W) / v.m), ...v };
+    },
+  },
+  {
+    id: 'waterstof', theme: 'coulomb', level: 2, title: 'Het waterstofatoom',
+    text: 'In het atoommodel van Bohr draait het elektron ({m}) op {r} van de kern. Het elektron heeft een lading van {q1}, de kern (een proton) {q2}, in absolute waarde. Hoe snel draait het elektron?',
+    givens: [
+      range('r', 'straal van de baan', 5.3e-11, 4.8e-10, 1e-12), fixed('q1', 'lading van het elektron', E_CHARGE),
+      fixed('q2', 'lading van het proton', E_CHARGE), fixed('m', 'massa van het elektron', 9.11e-31), K_C,
+    ],
+    asked: 'v', askedLabel: 'baansnelheid',
+    truth: bohr,
+  },
+  {
+    id: 'waterstof-T', theme: 'coulomb', level: 3, title: 'Het waterstofatoom: één omloop',
+    text: 'In het atoommodel van Bohr draait het elektron ({m}) op {r} van de kern. Het elektron heeft een lading van {q1}, de kern (een proton) {q2}, in absolute waarde. Hoelang duurt één omloop?',
+    givens: [
+      range('r', 'straal van de baan', 5.3e-11, 4.8e-10, 1e-12), fixed('q1', 'lading van het elektron', E_CHARGE),
+      fixed('q2', 'lading van het proton', E_CHARGE), fixed('m', 'massa van het elektron', 9.11e-31), K_C,
+    ],
+    asked: 'T', askedLabel: 'periode',
+    truth: bohr,
+  },
+  {
+    id: 'platen', theme: 'coulomb', level: 3, title: 'Tussen twee platen',
+    text: 'Tussen twee evenwijdige platen op {d} van elkaar staat een spanning van {U}. Een elektron (lading {q} in absolute waarde, massa {m}) zit in het veld tussen de platen. Hoe groot is de versnelling van het elektron? Verwaarloos de zwaartekracht.',
+    givens: [range('d', 'afstand tussen de platen', 0.01, 0.05, 0.001), range('U', 'spanning', 100, 500, 10), ...ELECTRON],
+    asked: 'a', askedLabel: 'versnelling',
+    truth: (v) => {
+      const Eveld = v.U / v.d;
+      const F_e = Eveld * v.q;
+      return { Eveld, F_e, F_res: F_e, a: F_e / v.m, ...v };
+    },
+  },
+
+  // ---------- Elektromagnetisme ----------
+  {
+    id: 'stroomdraad', theme: 'elektromagnetisme', level: 1, title: 'Een stroomdraad in een magneetveld',
+    text: 'Een rechte draad van {l} lang voert een stroom van {I}. De draad staat loodrecht op een magnetisch veld met een inductie van {B}. Hoe groot is de lorentzkracht op de draad?',
+    givens: [range('l', 'lengte van de draad', 0.1, 0.5, 0.01), range('I', 'stroomsterkte', 1, 10, 0.5), range('B', 'magnetische inductie', 0.05, 0.5, 0.01)],
+    asked: 'F_L', askedLabel: 'lorentzkracht',
+    truth: (v) => ({ F_L: v.B * v.I * v.l, ...v }),
+  },
+  {
+    id: 'draad-veld', theme: 'elektromagnetisme', level: 1, title: 'Het veld rond een draad',
+    text: 'Door een lange rechte draad loopt een stroom van {I}. Hoe groot is de magnetische inductie op {r} van de draad?',
+    givens: [range('I', 'stroomsterkte', 1, 20, 0.5), range('r', 'afstand tot de draad', 0.01, 0.1, 0.005), MU0],
+    asked: 'B', askedLabel: 'magnetische inductie',
+    truth: (v) => ({ B: (v.mu0 * v.I) / (2 * Math.PI * v.r), ...v }),
+  },
+  {
+    id: 'spoel-veld', theme: 'elektromagnetisme', level: 1, title: 'Het veld in een spoel',
+    text: 'Een spoel van {l} lang heeft {N} windingen. Er loopt een stroom van {I} door de spoel. Hoe groot is de magnetische inductie in de spoel?',
+    givens: [range('l', 'lengte van de spoel', 0.1, 0.5, 0.01), range('N', 'aantal windingen', 100, 1000, 50), range('I', 'stroomsterkte', 0.5, 5, 0.1), MU0],
+    asked: 'B', askedLabel: 'magnetische inductie',
+    truth: (v) => ({ B: (v.mu0 * v.N * v.I) / v.l, ...v }),
+  },
+  {
+    id: 'transformator', theme: 'elektromagnetisme', level: 1, title: 'De transformator',
+    text: 'Een transformator zet de netspanning van {U_p} om naar een lagere spanning. De primaire spoel heeft {N_p} windingen en de secundaire spoel {N_s} windingen. Hoe groot is de secundaire spanning?',
+    givens: [fixed('U_p', 'primaire spanning', 230), range('N_p', 'windingen van de primaire spoel', 500, 2000, 50), range('N_s', 'windingen van de secundaire spoel', 20, 200, 5)],
+    asked: 'U_s', askedLabel: 'secundaire spanning',
+    truth: (v) => ({ U_s: (v.U_p * v.N_s) / v.N_p, ...v }),
+  },
+  {
+    id: 'inductie', theme: 'elektromagnetisme', level: 2, title: 'Inductie in een spoel',
+    text: 'Een spoel met {N} windingen en een doorsnede van {A} staat loodrecht op een magnetisch veld. De magnetische inductie stijgt in {Dt} gelijkmatig van 0 tot {B}. Hoe groot is de inductiespanning over de spoel?',
+    givens: [
+      range('N', 'aantal windingen', 50, 500, 10), range('A', 'doorsnede van de spoel', 0.002, 0.02, 0.001),
+      range('Dt', 'tijdsduur', 0.05, 0.5, 0.05), range('B', 'magnetische inductie op het einde', 0.1, 1, 0.05),
+    ],
+    asked: 'eps', askedLabel: 'inductiespanning',
+    truth: (v) => {
+      const Phi = v.B * v.A;
+      return { Phi, DPhi: Phi, eps: (v.N * Phi) / v.Dt, ...v };
+    },
+  },
+  {
+    id: 'proton-cirkel', theme: 'elektromagnetisme', level: 2, title: 'Een proton in een magneetveld',
+    text: 'Een proton (lading {q}, massa {m}) vliegt met een snelheid van {v} loodrecht een magnetisch veld van {B} binnen. Het proton beschrijft een cirkelbaan. Hoe groot is de straal van die baan?',
+    givens: [range('v', 'snelheid', 1e5, 1e6, 1e4), range('B', 'magnetische inductie', 0.1, 1, 0.05), ...PROTON],
+    asked: 'r', askedLabel: 'straal van de baan',
+    truth: magnetCircle,
+  },
+  {
+    id: 'massaspectrometer', theme: 'elektromagnetisme', level: 4, title: 'De massaspectrometer',
+    text: 'In een massaspectrometer versnelt een spanning van {U} een proton (lading {q}, massa {m}) vanuit rust. Daarna vliegt het proton loodrecht een magnetisch veld van {B} binnen. Hoe groot is de straal van de cirkelbaan?',
+    givens: [range('U', 'versnelspanning', 500, 5000, 100), range('B', 'magnetische inductie', 0.1, 1, 0.05), ...PROTON],
+    asked: 'r', askedLabel: 'straal van de baan',
+    truth: (v) => {
+      const W = v.q * v.U;
+      return { W, ...magnetCircle({ ...v, v: Math.sqrt((2 * W) / v.m) }) };
+    },
+  },
+
+  // ---------- Golven ----------
+  {
+    id: 'stemvork', theme: 'golven', level: 1, title: 'De stemvork',
+    text: 'Een stemvork trilt met een frequentie van {f}. Het geluid plant zich in de lucht voort met {v}. Hoe groot is de golflengte van het geluid?',
+    givens: [range('f', 'frequentie', 200, 1000, 10), range('v', 'geluidssnelheid', 330, 350, 1)],
+    asked: 'lambda', askedLabel: 'golflengte',
+    truth: (v) => ({ lambda: v.v / v.f, T: 1 / v.f, ...v }),
+  },
+  {
+    id: 'radiozender', theme: 'golven', level: 1, title: 'De radiozender',
+    text: 'Een radiozender zendt golven uit met een golflengte van {lambda}. Radiogolven planten zich voort met de lichtsnelheid, {v}. Op welke frequentie zendt de zender uit?',
+    givens: [range('lambda', 'golflengte', 2.8, 3.4, 0.01), fixed('v', 'lichtsnelheid', 3e8)],
+    asked: 'f', askedLabel: 'frequentie',
+    truth: (v) => ({ f: v.v / v.lambda, T: v.lambda / v.v, ...v }),
+  },
+  {
+    id: 'vijver', theme: 'golven', level: 2, title: 'Golven in een vijver',
+    text: 'Watergolven in een vijver hebben een golflengte van {lambda} en planten zich voort met {v}. Hoelang duurt één trilling?',
+    givens: [range('lambda', 'golflengte', 0.2, 1.5, 0.1), range('v', 'snelheid van de golven', 0.3, 1.5, 0.1)],
+    asked: 'T', askedLabel: 'periode',
+    truth: (v) => {
+      const f = v.v / v.lambda;
+      return { f, T: 1 / f, ...v };
+    },
+  },
+  {
+    id: 'boei', theme: 'golven', level: 2, title: 'De boei',
+    text: 'Een golf op zee heeft {Dt} nodig om {Dx} af te leggen tot aan een boei. De boei dobbert op en neer met een frequentie van {f}. Hoe groot is de golflengte?',
+    givens: [range('Dt', 'tijdsduur', 5, 20, 1), range('Dx', 'afgelegde afstand', 20, 60, 1), range('f', 'frequentie', 0.1, 0.5, 0.05)],
+    asked: 'lambda', askedLabel: 'golflengte',
+    truth: (v) => {
+      const speed = v.Dx / v.Dt;
+      return { v: speed, lambda: speed / v.f, T: 1 / v.f, ...v };
+    },
+  },
+  {
+    id: 'touwgolf', theme: 'golven', level: 3, title: 'De touwgolf',
+    text: 'Je beweegt het uiteinde van een lang touw op en neer. Eén trilling duurt {T}. De golf legt {Dx} af in {Dt}. Hoe groot is de golflengte?',
+    givens: [range('T', 'periode', 0.2, 1, 0.1), range('Dx', 'afgelegde afstand', 2, 8, 0.5), range('Dt', 'tijdsduur', 0.5, 2, 0.1)],
+    asked: 'lambda', askedLabel: 'golflengte',
+    truth: (v) => {
+      const speed = v.Dx / v.Dt;
+      const f = 1 / v.T;
+      return { v: speed, f, lambda: speed / f, ...v };
+    },
   },
 ];
 

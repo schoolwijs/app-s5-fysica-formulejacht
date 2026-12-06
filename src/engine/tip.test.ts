@@ -237,7 +237,7 @@ describe('de Tip', () => {
   });
 
   it('tip na willekeurig spel', () => {
-    const ids = ['boot', 'worp', 'kist-versnelling', 'slinger', 'satelliet-T', 'paard-slee', 'optrekken-a', 'geostationair'];
+    const ids = ['boot', 'worp', 'kist-versnelling', 'slinger', 'satelliet-T', 'paard-slee', 'optrekken-a', 'geostationair', 'massaspectrometer', 'platen', 'waterstof-T', 'inductie', 'transformator', 'touwgolf', 'zon'];
     for (const id of ids)
       for (const seed of [1, 2, 3]) {
         const rnd = mulberry32(seed * 7919);

@@ -54,7 +54,7 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   Dt: { base: 'Δt', label: 'tijdsduur', unit: 's', dim: TIME },
   h: { base: 'h', label: 'hoogte', unit: 'm', dim: LEN },
   r: { base: 'r', label: 'straal', unit: 'm', dim: LEN },
-  T: { base: 'T', label: 'omlooptijd', unit: 's', dim: TIME },
+  T: { base: 'T', label: 'periode', unit: 's', dim: TIME },
   omega: { base: 'ω', label: 'hoeksnelheid', unit: 'rad/s', dim: [0, 0, -1, 0] },
   f: { base: 'f', label: 'frequentie', unit: 'Hz', dim: [0, 0, -1, 0] },
   E_k: energy('k', 'kinetische energie'),

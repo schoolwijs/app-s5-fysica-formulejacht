@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { drawProblem, mulberry32 } from './draw';
-import { THEMES, formulasFor } from './formulas';
+import { SKILLS, formulasFor } from './formulas';
 import { GUIDE, TEMPLATES, formulasOf, template } from './problems';
 import { SYMBOLS } from './symbols';
 
 const ALL = [...TEMPLATES, GUIDE];
 
 describe('sjablonen', () => {
-  it('35 sjablonen met unieke ids; elk thema ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
-    expect(TEMPLATES.length).toBe(35);
-    expect(new Set(ALL.map((t) => t.id)).size).toBe(36);
-    for (const th of THEMES) expect(TEMPLATES.filter((t) => t.theme === th.id).length, th.id).toBeGreaterThanOrEqual(5);
+  it('59 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
+    expect(TEMPLATES.length).toBe(59);
+    expect(new Set(ALL.map((t) => t.id)).size).toBe(60);
+    for (const sk of SKILLS) expect(TEMPLATES.filter((t) => t.theme === sk.id).length, sk.id).toBeGreaterThanOrEqual(5);
+    // Elk nieuw onderwerp heeft vraagstukken van meer dan één niveau.
+    for (const sk of ['coulomb', 'elektromagnetisme', 'golven'])
+      expect(new Set(TEMPLATES.filter((t) => t.theme === sk).map((t) => t.level)).size, sk).toBeGreaterThan(1);
+    expect(TEMPLATES.filter((t) => t.theme === 'energie' && t.givens.some((g) => g.sym === 'c')).length).toBe(4);
     expect(new Set(TEMPLATES.map((t) => t.level))).toEqual(new Set([1, 2, 3, 4]));
     expect(GUIDE.id).toBe('boot');
     expect(GUIDE.theme).toBe('drijven');
