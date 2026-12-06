@@ -6,7 +6,7 @@
 import './ui/style.css';
 import { drawProblem, mulberry32 } from './content/draw';
 import { THEMES, type Theme } from './content/formulas';
-import { GUIDE, type Template, template } from './content/problems';
+import { GUIDE, type Template, formulasOf, template } from './content/problems';
 import { planSeries, type QueueItem, requeue } from './game/series';
 import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
 import { connect, type Saved } from './sw';
@@ -78,6 +78,7 @@ async function main() {
           armNext(() => problem());
         },
       },
+      formulasOf(GUIDE),
       { pill: UI.example },
     );
     setNextLabel(false);
@@ -111,6 +112,7 @@ async function main() {
           solved(t, rec, r.asked.value, d.truth[t.asked]);
         },
       },
+      formulasOf(t),
       { count: UI.count(pos + 1, total) },
     );
     setNextLabel(pos === total - 1);

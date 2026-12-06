@@ -69,12 +69,12 @@ function wire() {
 }
 
 /** Toont één vraagstuk: vult #problem, #list en #sheet, met een nieuw blad. */
-export function showProblem(d: Drawn, hooks: SheetHooks, top: Head = {}): SheetView {
+export function showProblem(d: Drawn, hooks: SheetHooks, formulas: readonly string[], top: Head = {}): SheetView {
   current?.destroy();
   wire();
   renderList($('list'));
   renderProblem($('problem'), d, top);
-  current = new SheetView($('sheet'), $('list'), d, hooks);
+  current = new SheetView($('sheet'), $('list'), d, hooks, formulas);
   return current;
 }
 

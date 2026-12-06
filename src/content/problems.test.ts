@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawProblem, mulberry32 } from './draw';
-import { THEMES } from './formulas';
-import { GUIDE, TEMPLATES, template } from './problems';
+import { THEMES, formulasFor } from './formulas';
+import { GUIDE, TEMPLATES, formulasOf, template } from './problems';
 import { SYMBOLS } from './symbols';
 
 const ALL = [...TEMPLATES, GUIDE];
@@ -17,6 +17,13 @@ describe('sjablonen', () => {
     expect(template('boot')).toBe(GUIDE);
     expect(template('fietser').asked).toBe('v');
     expect(() => template('bestaat-niet')).toThrow();
+  });
+
+  it('formulasOf: de formules van het onderwerp van het sjabloon; de boot krijgt er de Archimedeskracht bij', () => {
+    expect(formulasOf(template('kar'))).toEqual(formulasFor(['kracht-beweging']));
+    expect(formulasOf(template('aarde-maan'))).toEqual(formulasFor(['gravitatie']));
+    expect(formulasOf(template('arbeid'))).toEqual(formulasFor(['energie']));
+    expect(formulasOf(GUIDE)).toEqual([...formulasFor(['kracht-beweging']), 'archimedes']);
   });
 
   it('gegevens en gevraagde zijn symbolen; het gevraagde is geen gegeven; elke {plaats} in de tekst is een gegeven', () => {

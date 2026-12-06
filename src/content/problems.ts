@@ -3,7 +3,7 @@
 // Daarmee herkent de Tip of een regel op het blad klopt, en zoekt hij zelf de kortste weg.
 
 import type { Values } from '../engine/evaluate';
-import type { Theme } from './formulas';
+import { type Theme, categoryOf, formulasFor } from './formulas';
 
 export interface GivenSpec { sym: string; label: string; min: number; max: number; step: number } // min === max: vast
 export interface Trap { formula: string; hole?: string; why: string }
@@ -402,4 +402,10 @@ export function template(id: string): Template {
   const t = BY_ID.get(id);
   if (!t) throw new Error(`onbekend sjabloon: ${id}`);
   return t;
+}
+
+/** De formules die de leerling bij dit sjabloon minstens ziet: die van zijn onderwerp. De boot krijgt de Archimedeskracht erbij. */
+export function formulasOf(t: Template): string[] {
+  if (t.theme === 'drijven') return [...formulasFor(['kracht-beweging']), 'archimedes'];
+  return formulasFor([categoryOf(t.theme)]);
 }

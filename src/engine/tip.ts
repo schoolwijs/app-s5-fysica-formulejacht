@@ -14,9 +14,16 @@ import { type Action, apply, isRefusal, type Row, type Sheet } from './sheet';
 let seq = 0;
 const tmpId = () => `~${seq++}`;
 
-export interface TipInput { asked: string; values: Values; truth: Values; traps: Trap[] }
+/** `formulas`: de formules die de leerling ziet. De Tip wijst enkel die aan. */
+export interface TipInput { asked: string; values: Values; truth: Values; traps: Trap[]; formulas: readonly string[] }
 
-export const tipInput = (d: Drawn): TipInput => ({ asked: d.t.asked, values: d.values, truth: d.truth, traps: d.t.traps ?? [] });
+export const tipInput = (d: Drawn, formulas: readonly string[]): TipInput => ({
+  asked: d.t.asked,
+  values: d.values,
+  truth: d.truth,
+  traps: d.t.traps ?? [],
+  formulas,
+});
 
 // ---------- Omvormen ----------
 
@@ -162,7 +169,8 @@ const MAX_DEPTH = 5;
  */
 export function shortestRoute(sheet: Sheet, input: TipInput): Route | null {
   const { truth, values, asked } = input;
-  const good = FORMULAS.filter((F) => holds(card(F), truth) === true);
+  const visible = new Set(input.formulas);
+  const good = FORMULAS.filter((F) => visible.has(F.id) && holds(card(F), truth) === true);
 
   const edgeCache = new Map<string, Edge[]>();
   const edgesFor = (u: string): Edge[] => {
