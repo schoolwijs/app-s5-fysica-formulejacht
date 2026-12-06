@@ -65,6 +65,8 @@ https://www.schoolwijs.be/llms.txt.
   - **11.01.08** ECB
   - **11.01.13** gravitatie
   - Archimedes (2e graad) dient enkel als uitgewerkt openingsvoorbeeld (de boot).
+  - **Uitbreiding (onderwerpen):** Coulomb, elektromagnetisme, golven en E = m·c², zoals in de 3de graad gebruikelijk.
+    Hun vaardigheden krijgen geen eindtermcode: llms.txt zegt "verzin geen codes".
 - **Schoolwijs-regels** (llms.txt):
   - Alles zit in de app zelf; geen andere websites.
   - Niet gebruiken: `alert`, `confirm`, `prompt`, `eval`, cookies, IndexedDB, workers.
@@ -96,17 +98,42 @@ en worden uitgebreid voor sommen. De rekenkern wordt herschreven: een side wordt
 - **Voet:** links de terugkoppeling; rechts "Tip" en "Reken uit". Na een juist antwoord vervangt "Volgende vraagstuk →" die twee.
 - Maten in `rem`. Op het digibord (≥1600×800) is de tekst 150%. Stijl volgt `theme.css` van Schoolwijs (`--sw-*`), met eigen terugvalwaarden.
 
-### Formulelijst (statisch, ±26 formules, zonder situatieformules)
-| Thema (skill) | Formules |
-|---|---|
-| Beweging (11.01.07) | v = Δx/Δt · v = v₀ + a·Δt · Δx = v₀·Δt + a·Δt²/2 · v² = v₀² + 2·a·Δx · Δx = v₀·Δt (horizontale worp) · h = g·Δt²/2 (val) |
-| Krachten (11.01.06) | F_res = m·a · F_z = m·g · F_w = μ·F_N · F_res = F_m − F_w · F_v = k·u |
-| Cirkelbeweging (11.01.08) | v = 2·π·r/T · ω = 2·π/T · v = ω·r · a_c = v²/r · F_c = m·v²/r · f = 1/T |
-| Gravitatie (11.01.13) | F_g = G·m·M/r² · g = G·M/r² |
-| Energie (11.01.03) | E_k = m·v²/2 · E_p = m·g·h · E_el = k·u²/2 · W = F·Δx · P = W/Δt · P = F·v |
-| Drijven (intro) | F_A = ρ·V·g |
+### Onderwerpen
+De leerling (vrij oefenen) of de leerkracht (bij een opdracht) kiest vooraf één of meer **onderwerpen**. Een onderwerp
+bepaalt welke vraagstukken komen en welke formules in de lijst staan. Een **vaardigheid** (skill) is waarvoor bewijs
+gaat: "Kracht en beweging" houdt er drie, zodat de leerkracht nog ziet waar het fout loopt.
 
-Eén symbool staat voor één grootheid in de hele set. F (in W = F·Δx en P = F·v) is "een kracht". Elk symbool heeft
+| Onderwerp | Omschrijving | Vaardigheden |
+|---|---|---|
+| Kracht en beweging | ERB, EVRB, vrije val, worp, ECB, Newton | beweging, krachten, cirkelbeweging |
+| Gravitatie | gravitatiewet, satellieten | gravitatie |
+| Energie | arbeid, energie, vermogen, E = m·c² | energie |
+| Coulomb | ladingen, elektrisch veld, spanning | coulomb |
+| Elektromagnetisme | magneetveld, Lorentzkracht, inductie | elektromagnetisme |
+| Golven | v = λ·f | golven |
+
+- **Met een opdracht** (`sw.context.assignment` ingevuld): de onderwerpen uit de instelling `themes`; de reeks begint meteen.
+- **Vrij oefenen** (ook digibord en preview): eerst een keuzescherm met de 6 onderwerpen als aan/uit-tegels. De vorige keuze
+  staat al aan (anders alles); "Start" kan pas met minstens één onderwerp. De keuze wordt bewaard.
+- **`?t=<sjabloon>`** (standalone en preview): één vraagstuk, met de formules van zijn onderwerp, zonder keuzescherm.
+
+### Formulelijst (enkel de gekozen onderwerpen, zonder situatieformules)
+| Onderwerp | Eigen formules | Geleend (ook zichtbaar) |
+|---|---|---|
+| Kracht en beweging | v = Δx/Δt · v = v₀ + a·Δt · Δx = v₀·Δt + a·Δt²/2 · v² = v₀² + 2·a·Δx · Δx = v₀·Δt (worp) · h = g·Δt²/2 (val) · F_res = m·a · F_z = m·g · F_w = μ·F_N · F_res = F_m − F_w · F_v = k·u · v = 2·π·r/T · ω = 2·π/T · v = ω·r · a_c = v²/r · F_c = m·v²/r · f = 1/T | – |
+| Gravitatie | F_g = G·m·M/r² · g = G·M/r² | de cirkelbewegingsformules, F_z = m·g |
+| Energie | E_k = m·v²/2 · E_p = m·g·h · E_el = k·u²/2 · W = F·Δx · P = W/Δt · P = F·v · E = m·c² | F_z = m·g, F_w = μ·F_N |
+| Coulomb | F_e = k·q₁·q₂/r² · E = F_e/q · E = k·Q/r² · U = E·d · W = q·U | F_res = m·a, E_k = m·v²/2, F_c = m·v²/r, v = 2·π·r/T |
+| Elektromagnetisme | F_L = B·I·ℓ · F_L = q·v·B · B = μ₀·I/(2·π·r) · B = μ₀·N·I/ℓ · Φ = B·A · ε = N·ΔΦ/Δt · U_p/U_s = N_p/N_s | F_c = m·v²/r, E_k = m·v²/2, W = q·U |
+| Golven | v = λ·f | f = 1/T, v = Δx/Δt |
+| (de boot) | F_A = ρ·V·g | Kracht en beweging |
+
+Elk vraagstuk is op te lossen met enkel de formules van zijn onderwerp (een test bewaakt dat). Bij meer gekozen
+onderwerpen staat elke formule één keer in de lijst, onder één kop per onderwerp.
+
+Eén symbool staat voor één grootheid in de hele set, met twee uitzonderingen die de boeken ook maken: k (veerconstante
+en de constante van Coulomb) en E (energie en elektrische veldsterkte). Intern zijn het aparte grootheden met een eigen
+eenheid; een verkeerde plug kaatst dus terug. Dimensies zijn exponenten van kg, m, s en A. F (in W = F·Δx en P = F·v) is "een kracht". Elk symbool heeft
 een eigen eenheid om uitkomsten te tonen: ω in rad/s, f in Hz, en niet wat de dimensie toevallig oplevert.
 
 ### Het blad: regels, gaten, inpluggen (zoals de mockup)
@@ -203,7 +230,10 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
 - De tip gebruikt dezelfde bewerkingen als de UI. De tests lossen elk sjabloon op door enkel tips te volgen.
 
 ### Sjablonen en reeks
-- **±30 sjablonen:** ±6 per thema, niveau 1–4 (het aantal formules in het kortste plan), plus de boot.
+- **±58 sjablonen:** minstens 5 per vaardigheid, niveau 1–4 (het aantal formules in het kortste plan, met enkel de
+  formules van het onderwerp), plus de boot. Nieuw: golven (5), E = m·c² (4, vaardigheid energie), Coulomb (7),
+  elektromagnetisme (7). Constanten zijn vaste gegevens: k = 8,99 × 10⁹ N·m²/C², e = 1,60 × 10⁻¹⁹ C,
+  mₑ = 9,11 × 10⁻³¹ kg, mₚ = 1,67 × 10⁻²⁷ kg, μ₀ = 1,26 × 10⁻⁶ T·m/A, c = 3,00 × 10⁸ m/s.
 - **Elk sjabloon bevat:**
   - id, thema, titel en tekst met `{sym}`-plaatsen
   - gegevens met bereik, stap en eenheid (ze worden telkens opnieuw getrokken)
@@ -217,7 +247,8 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
   - Geen vraagstuk dat een vierkantsvergelijking in de onbekende vraagt.
   - Getallen in Belgische notatie: gegevens exact zoals getrokken, astronomische waarden als a × 10ⁿ; uitkomsten met 3 beduidende cijfers.
 - **Reeks:**
-  - `count` vraagstukken uit de gekozen thema's: eerst één per thema van makkelijk naar moeilijker, daarna door elkaar. Nooit twee keer hetzelfde sjabloon na elkaar.
+  - `count` vraagstukken uit de gekozen onderwerpen: de onderwerpen om beurten, van makkelijk naar moeilijker; binnen
+    Kracht en beweging wisselt ook de vaardigheid af. Nooit twee keer hetzelfde sjabloon na elkaar.
   - Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug, met nieuwe getallen, binnen de `count`.
   - Het wordt ook bewaard voor de volgende keer.
 - **Eerste keer ooit** (vlag in storage, niet in `classroom`): de boot als uitgewerkt voorbeeld.
@@ -226,12 +257,13 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
 
 ### Schoolwijs-koppeling
 - **Manifest:**
-  - `id: "formulejacht-mechanica"`, title "Formulejacht: mechanica", grades `["s5","s6"]`, subjects `["fysica"]`
+  - `id: "formulejacht-fysica"`, title "Formulejacht: fysica", grades `["s5","s6"]`, subjects `["fysica"]`
   - modes `["learner","classroom"]`, uses `["storage"]`, languages `["nl"]`, duration `"15-25 min"`
 - **Settings:**
-  - `themes`: multi, opties beweging/krachten/cirkelbeweging/gravitatie/energie (met labels), standaard alle, `minItems: 1`
+  - `themes`: multi "Welke onderwerpen?", de 6 onderwerpen als opties (met labels), standaard alle, `minItems: 1`
   - `count`: integer 4–12, standaard 6
-- **Skills** (`goals: []`): `beweging`, `krachten`, `cirkelbeweging`, `gravitatie`, `energie` (label met eindtermcode).
+- **Skills** (`goals: []`): `beweging`, `krachten`, `cirkelbeweging`, `gravitatie`, `energie` (label met eindtermcode),
+  `coulomb`, `elektromagnetisme`, `golven` (zonder code).
   De boot stuurt geen bewijs en heeft dus geen skill nodig.
 - **errorTypes:** `verkeerde-formule`: "Formule die niet bij de situatie past".
 - **Milestones:**
@@ -240,7 +272,7 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
   |---|---|
   | `eerste-oplossing` | Eerste vraagstuk opgelost |
   | `ketting-drie` | Drie formules aan elkaar zonder hulp |
-  | `alle-themas` | Elk gekozen thema zonder hulp |
+  | `alle-themas` | Elk gekozen onderwerp zonder hulp (enkel de onderwerpen die in de reeks zitten) |
   | `lange-ketting` | Vier formules aan elkaar zonder hulp |
 
 - **Per opgelost vraagstuk:**
@@ -253,9 +285,9 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
 - **Voortgang en einde:**
   - `progress(done, count)` na elk vraagstuk.
   - Op het einde een eindscherm ("Klaar! x van de y zonder hulp", zonder herstartknop) en `evidence.complete({ score: x, max: count })`.
-- **Zonder opdracht:** de standaardwaarden.
+- **Zonder opdracht:** het keuzescherm (zie "Onderwerpen").
 - **Zonder SDK:** alles werkt, de bewaring zit in het geheugen.
-- **Storage:** `formulejacht.v1` = `{ guideDone: boolean, again: string[] }`.
+- **Storage:** `formulejacht.v1` = `{ guideDone: boolean, again: string[], categories?: string[] }` (de laatste keuze).
 
 ### Teksten (exact)
 **Terugkaatsen:**
@@ -311,6 +343,8 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
 **Hulpregel onder het blad:** `Over het = naar de andere kant · op een gelijk blokje wegdelen · tik = om te draaien`
 
 **Eindscherm:** `Klaar! {x} van de {N} zonder hulp.`
+
+**Keuzescherm:** titel `Formulejacht`, vraag `Wat wil je oefenen?`, de 6 onderwerpen met hun omschrijving, knop `Start`.
 
 ### Toegankelijkheid en toetsenbord
 - Kaartjes, factoren, termen, grepen, het =-teken en gaten zijn focusbaar.
