@@ -51,7 +51,9 @@ function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
   const count = h('span', 'count', top.count ?? '');
   count.id = 'count';
   count.hidden = !top.count;
-  const head = h('div', 'problem-head', h('h1', '', t.title), count);
+  const title = h('h1', '', t.title);
+  title.tabIndex = -1; // focus na het keuzescherm
+  const head = h('div', 'problem-head', title, count);
   if (top.pill) head.insertBefore(h('span', 'badge pill', top.pill), count);
   const text = h('p', 'problem-text', d.text);
   text.onclick = () => text.classList.toggle('open');
@@ -127,6 +129,8 @@ export function showChoose(initial: readonly CategoryId[], onStart: (cats: Categ
     el.hidden = true;
     app.hidden = false;
     onStart(CATEGORIES.filter((c) => picked.has(c.id)).map((c) => c.id));
+    // De knop is weg: de focus gaat naar het eerste vraagstuk, zodat een schermlezer meteen verder kan.
+    (document.querySelector('#problem h1') as HTMLElement | null)?.focus();
   });
   el.replaceChildren(h('div', 'choose-card', title, question, grid, h('div', 'choose-foot', note, start)));
   update();

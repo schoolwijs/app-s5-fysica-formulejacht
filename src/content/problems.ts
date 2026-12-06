@@ -468,7 +468,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'veld-puntlading', theme: 'coulomb', level: 1, title: 'Het veld van een puntlading',
-    text: 'Een puntlading van {Q} zit in de lucht. Hoe groot is de elektrische veldsterkte op {r} van de lading?',
+    text: 'Een puntlading van {Q} bevindt zich in de lucht. Hoe groot is de elektrische veldsterkte op {r} van de lading?',
     givens: [range('Q', 'lading', 1e-9, 9e-9, 1e-10), range('r', 'afstand tot de lading', 0.05, 0.5, 0.01), K_C],
     asked: 'Eveld', askedLabel: 'elektrische veldsterkte',
     truth: (v) => ({ Eveld: (v.kC * v.Q) / v.r ** 2, ...v }),
@@ -553,9 +553,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'inductie', theme: 'elektromagnetisme', level: 2, title: 'Inductie in een spoel',
-    text: 'Een spoel met {N} windingen en een doorsnede van {A} staat loodrecht op een magnetisch veld. De magnetische inductie stijgt in {Dt} gelijkmatig van 0 tot {B}. Hoe groot is de inductiespanning over de spoel?',
+    text: 'Een spoel heeft {N} windingen met elk een oppervlakte van {A}. De veldlijnen van een magnetisch veld staan loodrecht op de windingen. De magnetische inductie stijgt in {Dt} gelijkmatig van 0 tot {B}. Hoe groot is de inductiespanning over de spoel?',
     givens: [
-      range('N', 'aantal windingen', 50, 500, 10), range('A', 'doorsnede van de spoel', 0.002, 0.02, 0.001),
+      range('N', 'aantal windingen', 50, 500, 10), range('A', 'oppervlakte van een winding', 0.002, 0.02, 0.001),
       range('Dt', 'tijdsduur', 0.05, 0.5, 0.05), range('B', 'magnetische inductie op het einde', 0.1, 1, 0.05),
     ],
     asked: 'eps', askedLabel: 'inductiespanning',

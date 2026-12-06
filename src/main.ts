@@ -173,7 +173,7 @@ async function main() {
       if (isSkill(sk)) inQueue.add(categoryOf(sk));
     }
     prog.categories = CATEGORIES.map((c) => c.id).filter((c) => inQueue.has(c));
-    const withGuide = !p.t && !saved.guideDone && sw.mode !== 'classroom' && p.gids !== false;
+    const withGuide = !only && !saved.guideDone && sw.mode !== 'classroom' && p.gids !== false;
     if (withGuide) guide();
     else problem();
   }

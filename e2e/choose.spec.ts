@@ -77,6 +77,19 @@ test('keuzescherm met het toetsenbord', async ({ page }) => {
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
 });
 
+test('na Start staat de focus op het vraagstuk', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#choose .start').click();
+  await expect(page.locator('#problem h1')).toBeFocused();
+  await expect(page.locator('#problem h1')).toHaveText('De boot');
+});
+
+test('een onbekend sjabloon (?t=): gewoon kiezen, en de eerste keer het voorbeeld', async ({ page }) => {
+  await page.goto('/?t=bestaat-niet');
+  await page.locator('#choose .start').click();
+  await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
+});
+
 test('met een opdracht: geen keuzescherm, de onderwerpen van de leerkracht', async ({ page }) => {
   await installMockSdk(page, {
     mode: 'learner',
@@ -134,6 +147,25 @@ for (const [w, h] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 6
       expect(b.y, sel).toBeGreaterThanOrEqual(0);
       expect(b.x + b.width, sel).toBeLessThanOrEqual(w + 0.5);
       expect(b.y + b.height, sel).toBeLessThanOrEqual(h + 0.5);
+    }
+  });
+}
+
+// De nieuwe vraagstukken met de langste tekst en de meeste getallen als a × 10ⁿ.
+for (const [w, h] of [[1920, 870], [1366, 550], [1024, 610], [390, 670]] as const) {
+  test(`lange nieuwe vraagstukken passen in ${w}×${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    for (const id of ['platen', 'waterstof', 'massaspectrometer', 'inductie']) {
+      await page.goto(`/?t=${id}&seed=3`);
+      await page.locator('#tip').click();
+      await page.waitForTimeout(200);
+      expect(await noPageScroll(page), id).toBe(true);
+      for (const sel of ['#problem', '#sheet', '#compute', '#feedback', '.asked-chip']) {
+        const b = (await page.locator(sel).boundingBox())!;
+        expect(b.y, `${id} ${sel}`).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, `${id} ${sel}`).toBeLessThanOrEqual(w + 0.5);
+        expect(b.y + b.height, `${id} ${sel}`).toBeLessThanOrEqual(h + 0.5);
+      }
     }
   });
 }

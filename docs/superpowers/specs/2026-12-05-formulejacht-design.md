@@ -230,8 +230,8 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
 - De tip gebruikt dezelfde bewerkingen als de UI. De tests lossen elk sjabloon op door enkel tips te volgen.
 
 ### Sjablonen en reeks
-- **±58 sjablonen:** minstens 5 per vaardigheid, niveau 1–4 (het aantal formules in het kortste plan, met enkel de
-  formules van het onderwerp), plus de boot. Nieuw: golven (5), E = m·c² (4, vaardigheid energie), Coulomb (7),
+- **59 sjablonen:** minstens 5 per vaardigheid, niveau 1–4 (het aantal formules in het kortste plan, met enkel de
+  formules van het onderwerp), plus de boot. Nieuw: golven (5), E = m·c² (4, vaardigheid energie), Coulomb (8),
   elektromagnetisme (7). Constanten zijn vaste gegevens: k = 8,99 × 10⁹ N·m²/C², e = 1,60 × 10⁻¹⁹ C,
   mₑ = 9,11 × 10⁻³¹ kg, mₚ = 1,67 × 10⁻²⁷ kg, μ₀ = 1,26 × 10⁻⁶ T·m/A, c = 3,00 × 10⁸ m/s.
 - **Elk sjabloon bevat:**
