@@ -43,13 +43,13 @@ function renderList(list: HTMLElement, shelf: Shelf) {
   list.scrollLeft = 0;
 }
 
-/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld". `skip`: de knop Overslaan onderaan. */
+/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld". `skip`: de knop Tutorial overslaan. */
 export interface Head { count?: string; pill?: string; skip?: () => void }
 
 /** Het vraagstuk is weg of vervangen: de focus gaat naar de titel van het nieuwe, zodat een schermlezer verder kan. */
 const focusProblem = () => (document.querySelector('#problem h1') as HTMLElement | null)?.focus();
 
-/** Wat Overslaan (onderaan, enkel bij het voorbeeld) doet; null: de knop is verborgen. */
+/** Wat Tutorial overslaan (rechtsboven op het blad, enkel bij het voorbeeld) doet; null: de knop is verborgen. */
 let onSkip: (() => void) | null = null;
 
 function setSkip(go: (() => void) | null) {
@@ -57,7 +57,7 @@ function setSkip(go: (() => void) | null) {
   $('skip').hidden = !go;
 }
 
-/** Verbergt Overslaan (het voorbeeld is opgelost: Volgende doet hetzelfde). */
+/** Verbergt Tutorial overslaan (het voorbeeld is opgelost: Volgende doet hetzelfde). */
 export function hideSkip() {
   setSkip(null);
 }

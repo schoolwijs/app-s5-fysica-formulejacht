@@ -158,8 +158,8 @@ test('voorbeeld: Overslaan gaat meteen naar de reeks, en het voorbeeld komt niet
   await choose(page, 'golven');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
   const skip = page.locator('#skip');
-  await expect(skip).toHaveText('Overslaan');
-  await expect(skip).toHaveAccessibleName('Voorbeeld overslaan');
+  await expect(skip).toHaveText('Tutorial overslaan');
+  await expect(skip).toHaveAccessibleName('Tutorial overslaan');
   await skip.click();
   await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 6');
   await expect(page.locator('.problem .pill')).toHaveCount(0);
@@ -186,32 +186,40 @@ test('voorbeeld: na het oplossen geen Overslaan meer, enkel Volgende', async ({ 
   await expect(page.locator('#next')).toBeVisible();
 });
 
-for (const [w, hgt] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 670]] as const) {
-  test(`voorbeeld met Overslaan past in ${w}×${hgt}`, async ({ page }) => {
+const box = async (page: Page, sel: string) => (await page.locator(sel).boundingBox())!;
+const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const [w, hgt] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 670], [360, 640]] as const) {
+  test(`voorbeeld met Tutorial overslaan past in ${w}×${hgt}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: hgt });
     await page.goto('/');
     await choose(page, 'kracht-beweging');
     await expect(page.locator('#skip')).toBeVisible();
+    // De tip wijst naar Nieuwe formule onderaan het blad.
+    await expect(page.locator('#sheet .new-eq')).toBeVisible();
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight + 1)).toBe(true);
-    for (const sel of ['#problem', '#sheet', '#feedback', '#skip', '#tip', '#compute']) {
-      const b = (await page.locator(sel).boundingBox())!;
-      expect(b.x, sel).toBeGreaterThanOrEqual(0);
-      expect(b.y, sel).toBeGreaterThanOrEqual(0);
-      expect(b.x + b.width, sel).toBeLessThanOrEqual(w + 0.5);
-      expect(b.y + b.height, sel).toBeLessThanOrEqual(hgt + 0.5);
-    }
-    // Overslaan staat onderaan, net links van Tip, op dezelfde lijn; de knoppen overlappen niet.
-    const s = (await page.locator('#skip').boundingBox())!;
-    const tip = (await page.locator('#tip').boundingBox())!;
-    expect(Math.abs(s.y + s.height / 2 - (tip.y + tip.height / 2))).toBeLessThanOrEqual(2);
-    expect(s.x + s.width).toBeLessThanOrEqual(tip.x);
-    expect(tip.x - (s.x + s.width)).toBeLessThan(20);
+    // In het blad, rechts bovenaan; los van Stap terug, Begin opnieuw en Nieuwe formule.
+    const sheet = await box(page, '#sheet');
+    const s = await box(page, '#skip');
+    expect(s.x).toBeGreaterThanOrEqual(sheet.x);
+    expect(s.y).toBeGreaterThanOrEqual(sheet.y);
+    expect(s.x + s.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+    expect(s.y + s.height).toBeLessThanOrEqual(sheet.y + sheet.height);
+    expect(sheet.x + sheet.width - (s.x + s.width)).toBeLessThan(20);
+    expect(s.y - sheet.y).toBeLessThan(80);
+    expect(overlap(s, await box(page, '#sheet .new-eq'))).toBe(false);
     // De naam past in de knop.
     expect(await page.locator('#skip').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    // De tip ernaast blijft leesbaar: geen woord loopt uit het vak.
-    expect(await page.locator('#feedback').evaluate((el) => [...el.querySelectorAll('*')].every((c) => c.scrollWidth <= c.clientWidth + 1))).toBe(true);
-    expect((await page.locator('#feedback').boundingBox())!.width).toBeGreaterThan(150);
+    // Ook met een formule op het blad blijft alles vrij.
+    await mouseDrag(page, card(page, 'archimedes'), page.locator('#sheet'));
+    await expect(page.locator('#sheet .eq-row')).toHaveCount(1);
+    await expect(page.locator('#undo')).toBeVisible();
+    for (const sel of ['#undo', '#clear', '#sheet .eq-row']) expect(overlap(await box(page, '#skip'), await box(page, sel)), sel).toBe(false);
+    // Duidelijk los van de bewerkknoppen: minstens 12px ernaast, of op een eigen regel eronder.
+    const [sk, cl] = [await box(page, '#skip'), await box(page, '#clear')];
+    expect(sk.x - (cl.x + cl.width) >= 12 || sk.y >= cl.y + cl.height).toBe(true);
     await page.screenshot({ path: `test-results/shots/overslaan-${w}x${hgt}.png` });
   });
 }
