@@ -106,6 +106,17 @@ describe('reeks', () => {
     expect(q[4]).toEqual({ id: 'e', again: false }); // de invoer verandert niet
   });
 
+  it('requeue duwt geen gekozen onderwerp uit de reeks: het vervangt enkel een vraagstuk van een onderwerp dat nog eens voorkomt', () => {
+    const q: QueueItem[] = ['fietser', 'twee-ladingen', 'kar', 'stemvork', 'kernsplijting', 'slee'].map((id) => ({ id, again: false }));
+    // Plaats 4 (het enige energie-vraagstuk) en 3 (golven) blijven; plaats 2 (Kracht en beweging, nog 2 keer) wijkt.
+    const r = requeue(q, 0, 'fietser');
+    expect(r[2]).toEqual({ id: 'fietser', again: true });
+    expect(r.map((x) => x.id)).toEqual(['fietser', 'twee-ladingen', 'fietser', 'stemvork', 'kernsplijting', 'slee']);
+    // Elk onderwerp één keer: geen plaats vrij, het komt de volgende keer terug.
+    const one: QueueItem[] = ['fietser', 'aarde-maan', 'arbeid', 'twee-ladingen', 'stroomdraad', 'stemvork'].map((id) => ({ id, again: false }));
+    expect(requeue(one, 0, 'fietser')).toEqual(one);
+  });
+
   it('requeue zet een sjabloon nooit naast zichzelf, ook niet als alles terugkomt', () => {
     for (let seed = 1; seed <= 200; seed++) {
       for (const count of [4, 6, 12]) {

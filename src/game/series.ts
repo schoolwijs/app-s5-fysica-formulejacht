@@ -76,15 +76,26 @@ export function planSeries(cats: readonly CategoryId[], count: number, stored: s
   return queue;
 }
 
+/** Het onderwerp van een sjabloon in de reeks (undefined voor een onbekend id). */
+function topicOf(id: string): CategoryId | undefined {
+  const t = TEMPLATES.find((x) => x.id === id);
+  return t && t.theme !== 'drijven' ? categoryOf(t.theme) : undefined;
+}
+
 /**
  * Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug (binnen de reeks), of zo laat
- * als nog kan, maar nooit vlak na zichzelf of naast hetzelfde sjabloon. Is er geen plaats, dan niet in deze reeks
- * (het is wel bewaard voor de volgende keer).
+ * als nog kan, maar nooit vlak na zichzelf of naast hetzelfde sjabloon, en nooit in de plaats van het enige
+ * vraagstuk van een gekozen onderwerp. Is er geen plaats, dan niet in deze reeks (het is wel bewaard voor de
+ * volgende keer).
  */
 export function requeue(queue: QueueItem[], pos: number, id: string): QueueItem[] {
   const j = Math.min(pos + 4, queue.length - 1);
+  const only = (i: number) => {
+    const c = topicOf(queue[i].id);
+    return c !== undefined && !queue.some((x, k) => k !== i && topicOf(x.id) === c);
+  };
   for (let i = j; i >= pos + 2; i--) {
-    if (queue[i].again || queue[i - 1].id === id || queue[i + 1]?.id === id) continue;
+    if (queue[i].again || queue[i - 1].id === id || queue[i + 1]?.id === id || only(i)) continue;
     const out = queue.slice();
     out[i] = { id, again: true };
     return out;
