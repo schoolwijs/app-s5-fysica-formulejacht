@@ -53,20 +53,28 @@ function orbit(r: number, M: number, Gc: number): Values {
   const F = (Gc * m * M) / r ** 2;
   const acc = (Gc * M) / r ** 2;
   const T = (2 * Math.PI * r) / v;
-  return { m, r, M, G: Gc, v, F_g: F, F_c: F, a_c: acc, g: acc, T, omega: v / r, f: 1 / T };
+  return { m, r, M, G: Gc, v, F_g: F, F_c: F, F_res: F, a_c: acc, a: acc, g: acc, T, omega: v / r, f: 1 / T };
+}
+
+/** Een eenparige cirkelbeweging met kracht F, massa m, straal r en snelheid v: alle grootheden van de cirkelbaan. */
+function circle(F: number, m: number, r: number, v: number): Values {
+  const T = (2 * Math.PI * r) / v;
+  const acc = v ** 2 / r;
+  return { F_c: F, F_res: F, a_c: acc, a: acc, T, omega: v / r, f: 1 / T, E_k: (m * v ** 2) / 2 };
 }
 
 /** Het atoommodel van Bohr: de elektrische kracht van de kern is de centripetale kracht op het elektron. */
 function bohr(v: Values): Values {
   const F_e = (v.kC * v.q1 * v.q2) / v.r ** 2;
   const speed = Math.sqrt((F_e * v.r) / v.m);
-  return { F_e, F_c: F_e, v: speed, E_k: (v.m * speed ** 2) / 2, T: (2 * Math.PI * v.r) / speed, ...v };
+  return { F_e, ...circle(F_e, v.m, v.r, speed), v: speed, ...v };
 }
 
 /** Een geladen deeltje dat loodrecht een magnetisch veld binnenvliegt: de lorentzkracht is de centripetale kracht. */
 function magnetCircle(v: Values): Values {
   const F_L = v.q * v.v * v.B;
-  return { F_L, F_c: F_L, E_k: (v.m * v.v ** 2) / 2, r: (v.m * v.v) / (v.q * v.B), ...v };
+  const r = (v.m * v.v) / (v.q * v.B);
+  return { F_L, ...circle(F_L, v.m, r, v.v), r, ...v };
 }
 
 /** Een kist of slee die over de vloer schuift, met wrijving. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, drawProblem, mulberry32 } from '../content/draw';
-import { FORMULAS, formula } from '../content/formulas';
+import { CATEGORIES, FORMULAS, formula, formulasFor } from '../content/formulas';
 import { dimOf } from '../content/symbols';
 import { GUIDE, TEMPLATES, formulasOf, template } from '../content/problems';
 import { close, evalTerms, holds, type Values } from './evaluate';
@@ -317,6 +317,37 @@ describe('de Tip', () => {
       const route = shortestRoute(empty, inp(drawProblem(t, mulberry32(3))))!;
       for (const id of ['formula' in route.from ? route.from.formula : '', ...route.steps.map((x) => x.formula)])
         expect(formulasOf(t), `${t.id}: ${id}`).toContain(id);
+    }
+  });
+
+  it('een juiste regel met Newton of de hoeksnelheid is nooit "niet nodig" (Bohr, lading in een magneetveld)', () => {
+    const all = formulasFor(CATEGORIES.map((c) => c.id));
+    const bad = (t: Tip) => t.k === 'unneeded' || t.k === 'wrong' || t.k === 'stuck';
+    // Waterstof: F_res = m·a, met de wet van Coulomb in F_res.
+    const w = drawProblem(template('waterstof'), mulberry32(1));
+    let s = ok(empty, { k: 'place', formula: 'newton2' });
+    s = ok(s, { k: 'plugCard', formula: 'coulomb', row: s.rows[0].eq.id, hole: 'F_res' });
+    expect(bad(tip(s, tipInput(w, all))), JSON.stringify(tip(s, tipInput(w, all)))).toBe(false);
+    // Waterstof, één omloop: F_c = m·v²/r met Coulomb, dan v = ω·r.
+    const wt = drawProblem(template('waterstof-T'), mulberry32(1));
+    s = ok(empty, { k: 'place', formula: 'fc' });
+    s = ok(s, { k: 'plugCard', formula: 'coulomb', row: s.rows[0].eq.id, hole: 'F_c' });
+    s = ok(s, { k: 'plugCard', formula: 'v-omega', row: s.rows[0].eq.id, hole: 'v' });
+    expect(bad(tip(s, tipInput(wt, all))), JSON.stringify(tip(s, tipInput(wt, all)))).toBe(false);
+    // Proton in een magneetveld: F_res = m·a met de lorentzkracht in F_res.
+    const p = drawProblem(template('proton-cirkel'), mulberry32(1));
+    s = ok(empty, { k: 'place', formula: 'newton2' });
+    s = ok(s, { k: 'plugCard', formula: 'lorentz-lading', row: s.rows[0].eq.id, hole: 'F_res' });
+    expect(bad(tip(s, tipInput(p, all))), JSON.stringify(tip(s, tipInput(p, all)))).toBe(false);
+    // Proton: één omloop (T) hoort ook bij de situatie.
+    expect(p.truth.T).toBeCloseTo((2 * Math.PI * p.truth.r) / p.values.v, 12);
+  });
+
+  it('met alle onderwerpen gekozen is elk vraagstuk even lang als met enkel zijn eigen onderwerp', () => {
+    const all = formulasFor(CATEGORIES.map((c) => c.id), ['archimedes']);
+    for (const t of ALL) {
+      const d = drawProblem(t, mulberry32(8));
+      expect(level(tipInput(d, all)), t.id).toBe(level(inp(d)));
     }
   });
 
