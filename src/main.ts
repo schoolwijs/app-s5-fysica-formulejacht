@@ -1,20 +1,28 @@
-// Opstart en de reeks: het uitgewerkte voorbeeld (de eerste keer), dan `count` vraagstukken met bewijs voor Schoolwijs.
+// Opstart en de reeks: de onderwerpen kiezen (vrij oefenen), het uitgewerkte voorbeeld (de eerste keer),
+// dan `count` vraagstukken met bewijs voor Schoolwijs.
 //
-// Wachtrij: ?t=<sjabloon> geeft één vraagstuk (standalone en preview), anders planSeries uit de instellingen.
+// Onderwerpen: bij een opdracht die van de leerkracht (settings), anders kiest de leerling op het keuzescherm.
+// ?t=<sjabloon> geeft één vraagstuk (standalone en preview), zonder keuzescherm.
 // ?seed=<n> maakt de getallen vast; ?gids=0 slaat het voorbeeld over.
 
 import './ui/style.css';
 import { drawProblem, mulberry32 } from './content/draw';
-import { THEMES, type Theme } from './content/formulas';
+import { CATEGORIES, type CategoryId, categoryOf, SKILLS, type SkillId } from './content/formulas';
 import { GUIDE, type Template, template } from './content/problems';
 import { planSeries, type QueueItem, requeue } from './game/series';
 import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
 import { connect, type Saved } from './sw';
 import { UI } from './texts';
-import { setNextLabel, showEnd, showProblem } from './ui/app';
+import { hideSkip, type Shelf, setNextLabel, showChoose, showEnd, showProblem } from './ui/app';
 import type { SheetView } from './ui/sheet';
 
-const isTheme = (x: string): x is Theme => THEMES.some((t) => t.id === x);
+const isSkill = (x: string): x is SkillId => SKILLS.some((t) => t.id === x);
+
+/** De formules bij het voorbeeld: Kracht en beweging, en de Archimedeskracht. */
+const BOOT_SHELF: Shelf = { cats: ['kracht-beweging'], extra: ['archimedes'] };
+
+/** De formules bij één los vraagstuk (?t=): die van zijn onderwerp. */
+const shelfOf = (t: Template): Shelf => (isSkill(t.theme) ? { cats: [categoryOf(t.theme)] } : BOOT_SHELF);
 
 function knownTemplate(id: string | undefined): Template | null {
   if (!id) return null;
@@ -32,9 +40,10 @@ async function main() {
   const rnd = mulberry32(p.seed ?? Date.now() >>> 0);
 
   const only = knownTemplate(p.t);
-  let queue: QueueItem[] = only ? [{ id: only.id, again: false }] : planSeries(sw.themes, sw.count, saved.again, rnd);
-  const total = queue.length;
-  const prog: Progress = { themes: sw.themes, correctThemes: [], reached: [] };
+  let queue: QueueItem[] = [];
+  let total = 0;
+  let shelf: Shelf = { cats: [] };
+  const prog: Progress = { categories: [], correctCategories: [], reached: [] };
   let pos = 0;
   let done = 0;
   let score = 0;
@@ -61,6 +70,13 @@ async function main() {
     sw.ready();
   };
 
+  /** Het voorbeeld is gedaan (opgelost of overgeslagen): de volgende keer niet meer. */
+  function guideDone() {
+    if (saved.guideDone) return;
+    saved.guideDone = true;
+    sw.save(saved);
+  }
+
   function guide() {
     const d = drawProblem(GUIDE, rnd);
     let view: SheetView | null = null;
@@ -71,14 +87,20 @@ async function main() {
         onChange: autoTip,
         onComputed(_r, verdict) {
           if (verdict !== 'ok') return autoTip();
-          if (!saved.guideDone) {
-            saved.guideDone = true;
-            sw.save(saved);
-          }
+          guideDone();
+          hideSkip();
           armNext(() => problem());
         },
       },
-      { pill: UI.example },
+      BOOT_SHELF,
+      {
+        pill: UI.example,
+        skip() {
+          onNext = null;
+          guideDone();
+          problem();
+        },
+      },
     );
     setNextLabel(false);
     autoTip();
@@ -89,7 +111,7 @@ async function main() {
     const d = drawProblem(t, rnd);
     const rec: ProblemRecord = {
       id: t.id,
-      theme: t.theme as Theme,
+      skill: t.theme as SkillId,
       level: t.level,
       hints: 0,
       wrong: false,
@@ -111,6 +133,7 @@ async function main() {
           solved(t, rec, r.asked.value, d.truth[t.asked]);
         },
       },
+      shelf,
       { count: UI.count(pos + 1, total) },
     );
     setNextLabel(pos === total - 1);
@@ -118,19 +141,19 @@ async function main() {
 
   function solved(t: Template, rec: ProblemRecord, value: number, truth: number) {
     const o = outcome(rec, value, truth, t.asked, Date.now(), prog);
-    // Bewijs enkel voor een echt thema (?t=boot is het voorbeeld, zonder vaardigheid in het manifest).
-    if (isTheme(rec.theme)) {
+    // Bewijs enkel voor een echte vaardigheid (?t=boot is het voorbeeld, zonder vaardigheid in het manifest).
+    if (isSkill(rec.skill)) {
       sw.answer(o.answer);
       for (const m of o.milestones) sw.milestone(m);
     }
     prog.reached.push(...o.milestones);
     if (o.correct) {
       score++;
-      prog.correctThemes.push(rec.theme);
+      if (isSkill(rec.skill)) prog.correctCategories.push(categoryOf(rec.skill));
     }
     done++;
     sw.progress(done, total);
-    if (isTheme(rec.theme)) {
+    if (isSkill(rec.skill)) {
       saved.again = updateAgain(saved.again, t.id, o.correct);
       sw.save(saved);
     }
@@ -150,9 +173,25 @@ async function main() {
     await sw.complete(score, total);
   }
 
-  const withGuide = !p.t && !saved.guideDone && sw.mode !== 'classroom' && p.gids !== false;
-  if (withGuide) guide();
-  else problem();
+  /** De reeks klaarzetten met deze onderwerpen, en beginnen (met het voorbeeld als het de eerste keer is). */
+  function begin(cats: CategoryId[]) {
+    queue = only ? [{ id: only.id, again: false }] : planSeries(cats, sw.count, saved.again, rnd);
+    total = queue.length;
+    shelf = only ? shelfOf(only) : { cats };
+    // De mijlpaal "elk gekozen onderwerp" telt enkel de onderwerpen die echt in de reeks zitten.
+    const inQueue = new Set<CategoryId>();
+    for (const x of queue) {
+      const sk = template(x.id).theme;
+      if (isSkill(sk)) inQueue.add(categoryOf(sk));
+    }
+    prog.categories = CATEGORIES.map((c) => c.id).filter((c) => inQueue.has(c));
+    const withGuide = !only && !saved.guideDone && sw.mode !== 'classroom' && p.gids !== false;
+    if (withGuide) guide();
+    else problem();
+  }
+
+  if (only || sw.assigned) begin(sw.categories);
+  else showChoose(begin);
   ready();
 }
 

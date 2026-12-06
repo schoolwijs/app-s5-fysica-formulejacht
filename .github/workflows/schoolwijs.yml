@@ -14,5 +14,5 @@ jobs:
       - run: npm run check
       - uses: actions/upload-artifact@v7
         with:
-          name: formulejacht-mechanica
+          name: formulejacht-fysica
           path: dist

@@ -115,6 +115,8 @@ export class SheetView {
     private readonly list: HTMLElement,
     private readonly problem: Drawn,
     private readonly hooks: SheetHooks,
+    /** De formules in de lijst: de Tip wijst enkel die aan. */
+    private readonly formulas: readonly string[],
   ) {
     const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
     this.scroll = $('sheet-scroll');
@@ -187,7 +189,7 @@ export class SheetView {
    * Laat oplichten wat je moet slepen (src) en waarheen (dst), met één zin; weg bij de volgende wijziging.
    * Zonder argument: de tip voor het blad zoals het nu is (telt niet als hint; voor het voorbeeld).
    */
-  showTip(t: Tip = findTip(this.state, tipInput(this.problem), this.history.at(-1))): void {
+  showTip(t: Tip = findTip(this.state, tipInput(this.problem, this.formulas), this.history.at(-1))): void {
     if (this.dead) return;
     this.tip = t;
     this.sel = null;

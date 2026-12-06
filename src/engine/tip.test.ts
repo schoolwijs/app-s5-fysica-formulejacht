@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { type Drawn, drawProblem, mulberry32 } from '../content/draw';
-import { FORMULAS, formula } from '../content/formulas';
+import { CATEGORIES, FORMULAS, formula, formulasFor } from '../content/formulas';
 import { dimOf } from '../content/symbols';
-import { GUIDE, TEMPLATES, template } from '../content/problems';
+import { GUIDE, TEMPLATES, formulasOf, template } from '../content/problems';
 import { close, evalTerms, holds, type Values } from './evaluate';
 import { type Atom, atomsOf, type Eq, isConst, parseEq, shape, type Side } from './expr';
 import { type Action, apply, compute, isRefusal, type Sheet } from './sheet';
-import { dependsOn, isolate, level, nextAlgebra, shortestRoute, tip, tipAction, tipInput, type Tip } from './tip';
+import { dependsOn, isolate, level, nextAlgebra, shortestRoute, tip, tipAction, tipInput, type TipInput, type Tip } from './tip';
 
 let n = 0;
 const mk = () => `u${n++}`;
 const empty: Sheet = { rows: [] };
 const ALL = [...TEMPLATES, GUIDE];
+/** De Tip met de formules die de leerling bij dit sjabloon minstens ziet: die van zijn onderwerp. */
+const inp = (d: Drawn): TipInput => tipInput(d, formulasOf(d.t));
 
 function ok(sheet: Sheet, a: Action): Sheet {
   const r = apply(sheet, a, mk);
@@ -22,7 +24,7 @@ function ok(sheet: Sheet, a: Action): Sheet {
 /** Volg enkel tips tot het juiste antwoord. Geeft de reeks tip-soorten terug. */
 function solve(d: Drawn, start: Sheet = empty, max = 40, removeBad = false): Tip[] {
   let sheet = start;
-  const input = tipInput(d);
+  const input = inp(d);
   const seen: Tip[] = [];
   for (let i = 0; i < max; i++) {
     const t = tip(sheet, input);
@@ -50,7 +52,7 @@ function solve(d: Drawn, start: Sheet = empty, max = 40, removeBad = false): Tip
  * anders wat er misging (bv. een lus).
  */
 function follow(d: Drawn, start: Sheet, hist: Sheet[], max = 60): string | null {
-  const input = tipInput(d);
+  const input = inp(d);
   let sheet = start;
   const history = hist.slice();
   const log: string[] = [];
@@ -177,7 +179,7 @@ describe('de Tip', () => {
 
   it('het niveau van elk sjabloon klopt', () => {
     for (const t of ALL)
-      for (let s = 1; s <= 5; s++) expect(level(tipInput(drawProblem(t, mulberry32(s)))), t.id).toBe(t.level);
+      for (let s = 1; s <= 5; s++) expect(level(inp(drawProblem(t, mulberry32(s)))), t.id).toBe(t.level);
   });
 
   it('elke valkuil is echt fout', () => {
@@ -210,37 +212,37 @@ describe('de Tip', () => {
     let s = ok(placed, { k: 'plugCard', formula: 'fz', row: placed.rows[0].eq.id, hole: 'F_res' });
     const why = 'De zwaartekracht staat loodrecht op de beweging. Ze is hier niet de resulterende kracht.';
     // De laatste stap was de foute plug: Stap terug helpt.
-    expect(tip(s, tipInput(kv), placed)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: true, why });
+    expect(tip(s, inp(kv), placed)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: true, why });
     // Na de foute plug kwam nog een andere regel: Stap terug zou die wissen, dus de Tip zegt de foute te wissen.
     const later = ok(s, { k: 'place', formula: 'wrijving' });
-    expect(tip(later, tipInput(kv), s)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: false, why });
+    expect(tip(later, inp(kv), s)).toEqual({ k: 'wrong', row: s.rows[0].eq.id, undo: false, why });
 
     const oa = drawProblem(template('optrekken-a'), mulberry32(1));
     s = ok(empty, { k: 'place', formula: 'erb' });
-    expect(tip(s, tipInput(oa))).toEqual({
+    expect(tip(s, inp(oa))).toEqual({
       k: 'wrong', row: s.rows[0].eq.id, undo: false,
       why: 'v = Δx/Δt geldt enkel bij een constante snelheid. Hier versnelt het voertuig.',
     });
 
     const boot = drawProblem(GUIDE, mulberry32(1));
     s = ok(empty, { k: 'place', formula: 'ek' });
-    expect(tip(s, tipInput(boot))).toEqual({ k: 'unneeded', row: s.rows[0].eq.id });
+    expect(tip(s, inp(boot))).toEqual({ k: 'unneeded', row: s.rows[0].eq.id });
 
     const { F_z: _gone, ...noFz } = boot.truth;
     void _gone;
     s = ok(empty, { k: 'place', formula: 'archimedes' });
-    expect(tip(s, { ...tipInput(boot), truth: noFz }, empty)).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: true });
-    expect(tip(s, { ...tipInput(boot), truth: noFz })).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: false });
-    expect(tip(empty, { ...tipInput(boot), truth: { m: 100, rho: 1000, g: 9.81 } })).toEqual({ k: 'stuck', row: '', undo: false });
+    expect(tip(s, { ...inp(boot), truth: noFz }, empty)).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: true });
+    expect(tip(s, { ...inp(boot), truth: noFz })).toEqual({ k: 'stuck', row: s.rows[0].eq.id, undo: false });
+    expect(tip(empty, { ...inp(boot), truth: { m: 100, rho: 1000, g: 9.81 } })).toEqual({ k: 'stuck', row: '', undo: false });
   });
 
   it('tip na willekeurig spel', () => {
-    const ids = ['boot', 'worp', 'kist-versnelling', 'slinger', 'satelliet-T', 'paard-slee', 'optrekken-a', 'geostationair'];
+    const ids = ['boot', 'worp', 'kist-versnelling', 'slinger', 'satelliet-T', 'paard-slee', 'optrekken-a', 'geostationair', 'massaspectrometer', 'platen', 'waterstof-T', 'inductie', 'transformator', 'touwgolf', 'zon'];
     for (const id of ids)
       for (const seed of [1, 2, 3]) {
         const rnd = mulberry32(seed * 7919);
         const d = drawProblem(template(id), rnd);
-        const input = tipInput(d);
+        const input = inp(d);
         let sheet = empty;
         const history: Sheet[] = [];
         let done = 0;
@@ -269,11 +271,11 @@ describe('de Tip', () => {
         const next: S[] = [];
         for (const s of level) {
           const acts: Action[] = [];
-          for (const F of FORMULAS) {
-            acts.push({ k: 'place', formula: F.id });
+          for (const id of formulasOf(t)) {
+            acts.push({ k: 'place', formula: id });
             for (const row of s.sheet.rows)
               for (const hole of new Set(atomsOf([...row.eq.l, ...row.eq.r]).map((x) => x.atom)))
-                if (!isConst(hole) && !(hole in d.values)) acts.push({ k: 'plugCard', formula: F.id, row: row.eq.id, hole });
+                if (!isConst(hole) && !(hole in d.values)) acts.push({ k: 'plugCard', formula: id, row: row.eq.id, hole });
           }
           for (const a of acts) {
             const r = apply(s.sheet, a, mk);
@@ -298,11 +300,62 @@ describe('de Tip', () => {
     expect(follow(d, s3, [empty, s1, s2])).toBeNull();
   });
 
+  it('de Tip gebruikt enkel de zichtbare formules', () => {
+    const d = drawProblem(template('kar'), mulberry32(1));
+    expect(level(tipInput(d, ['newton2']))).toBe(1);
+    expect(level(tipInput(d, ['fz', 'erb']))).toBeNull();
+    expect(tip(empty, tipInput(d, ['fz', 'erb']))).toEqual({ k: 'stuck', row: '', undo: false });
+    // Zonder de centripetale versnelling neemt de satelliet een andere weg, even lang.
+    const sat = drawProblem(template('satelliet-v'), mulberry32(1));
+    const without = formulasOf(sat.t).filter((x) => x !== 'ac');
+    const r = shortestRoute(empty, tipInput(sat, without))!;
+    const used = ['formula' in r.from ? r.from.formula : '', ...r.steps.map((x) => x.formula)];
+    expect(used).not.toContain('ac');
+    expect(used.length).toBe(2);
+    // Over alle sjablonen: de kortste weg gebruikt enkel formules van het eigen onderwerp.
+    for (const t of ALL) {
+      const route = shortestRoute(empty, inp(drawProblem(t, mulberry32(3))))!;
+      for (const id of ['formula' in route.from ? route.from.formula : '', ...route.steps.map((x) => x.formula)])
+        expect(formulasOf(t), `${t.id}: ${id}`).toContain(id);
+    }
+  });
+
+  it('een juiste regel met Newton of de hoeksnelheid is nooit "niet nodig" (Bohr, lading in een magneetveld)', () => {
+    const all = formulasFor(CATEGORIES.map((c) => c.id));
+    const bad = (t: Tip) => t.k === 'unneeded' || t.k === 'wrong' || t.k === 'stuck';
+    // Waterstof: F_res = m·a, met de wet van Coulomb in F_res.
+    const w = drawProblem(template('waterstof'), mulberry32(1));
+    let s = ok(empty, { k: 'place', formula: 'newton2' });
+    s = ok(s, { k: 'plugCard', formula: 'coulomb', row: s.rows[0].eq.id, hole: 'F_res' });
+    expect(bad(tip(s, tipInput(w, all))), JSON.stringify(tip(s, tipInput(w, all)))).toBe(false);
+    // Waterstof, één omloop: F_c = m·v²/r met Coulomb, dan v = ω·r.
+    const wt = drawProblem(template('waterstof-T'), mulberry32(1));
+    s = ok(empty, { k: 'place', formula: 'fc' });
+    s = ok(s, { k: 'plugCard', formula: 'coulomb', row: s.rows[0].eq.id, hole: 'F_c' });
+    s = ok(s, { k: 'plugCard', formula: 'v-omega', row: s.rows[0].eq.id, hole: 'v' });
+    expect(bad(tip(s, tipInput(wt, all))), JSON.stringify(tip(s, tipInput(wt, all)))).toBe(false);
+    // Proton in een magneetveld: F_res = m·a met de lorentzkracht in F_res.
+    const p = drawProblem(template('proton-cirkel'), mulberry32(1));
+    s = ok(empty, { k: 'place', formula: 'newton2' });
+    s = ok(s, { k: 'plugCard', formula: 'lorentz-lading', row: s.rows[0].eq.id, hole: 'F_res' });
+    expect(bad(tip(s, tipInput(p, all))), JSON.stringify(tip(s, tipInput(p, all)))).toBe(false);
+    // Proton: één omloop (T) hoort ook bij de situatie.
+    expect(p.truth.T).toBeCloseTo((2 * Math.PI * p.truth.r) / p.values.v, 12);
+  });
+
+  it('met alle onderwerpen gekozen is elk vraagstuk even lang als met enkel zijn eigen onderwerp', () => {
+    const all = formulasFor(CATEGORIES.map((c) => c.id), ['archimedes']);
+    for (const t of ALL) {
+      const d = drawProblem(t, mulberry32(8));
+      expect(level(tipInput(d, all)), t.id).toBe(level(inp(d)));
+    }
+  });
+
   it('tip is snel genoeg', () => {
     const d = drawProblem(template('satelliet-f'), mulberry32(5));
     let s = ok(empty, { k: 'place', formula: 'fc' });
     s = ok(s, { k: 'plugCard', formula: 'gravitatiewet', row: s.rows[0].eq.id, hole: 'F_c' });
-    const input = tipInput(d);
+    const input = inp(d);
     const t0 = performance.now();
     const t = tip(s, input);
     const ms = performance.now() - t0;

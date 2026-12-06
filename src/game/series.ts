@@ -1,23 +1,43 @@
 // De reeks: welke sjablonen in welke volgorde, en een fout vraagstuk dat terugkomt.
 
-import type { Theme } from '../content/formulas';
+import { type CategoryId, categoryOf, SKILLS, type SkillId } from '../content/formulas';
 import { type Template, TEMPLATES } from '../content/problems';
 
 export interface QueueItem { id: string; again: boolean }
 
 /**
- * `count` vraagstukken uit de gekozen thema's: de thema's om beurten, van makkelijk naar moeilijker,
- * eerst nog niet gebruikte sjablonen, nooit twee keer hetzelfde na elkaar.
- * Bewaarde sjablonen (fout of met hulp de vorige keer) komen terug op een plaats met hetzelfde thema.
+ * De vaardigheid op elke plaats: de onderwerpen om beurten, en binnen een onderwerp de vaardigheden om beurten.
+ * Beide beginnen op een willekeurige plaats: anders zit een onderwerp altijd op hetzelfde niveau, en komen bij
+ * een korte reeks dezelfde onderwerpen en vaardigheden (bv. altijd beweging, nooit krachten) aan bod.
  */
-export function planSeries(themes: Theme[], count: number, stored: string[], rnd: () => number): QueueItem[] {
-  const pool = TEMPLATES.filter((t) => (themes as string[]).includes(t.theme));
-  if (!pool.length || !themes.length) return [];
+function slots(cats: readonly CategoryId[], count: number, rnd: () => number): SkillId[] {
+  const first = Math.floor(rnd() * cats.length);
+  const turns = new Map<CategoryId, number>(cats.map((c) => [c, Math.floor(rnd() * 3)]));
+  const out: SkillId[] = [];
+  for (let i = 0; i < count; i++) {
+    const c = cats[(first + i) % cats.length];
+    const skills = SKILLS.filter((s) => s.category === c);
+    const k = turns.get(c)!;
+    turns.set(c, k + 1);
+    out.push(skills[k % skills.length].id);
+  }
+  return out;
+}
+
+/**
+ * `count` vraagstukken uit de gekozen onderwerpen: de onderwerpen om beurten (en daarbinnen de vaardigheden),
+ * van makkelijk naar moeilijker, eerst nog niet gebruikte sjablonen, nooit twee keer hetzelfde na elkaar.
+ * Bewaarde sjablonen (fout of met hulp de vorige keer) komen terug op een plaats met dezelfde vaardigheid.
+ */
+export function planSeries(cats: readonly CategoryId[], count: number, stored: string[], rnd: () => number): QueueItem[] {
+  const pool = TEMPLATES.filter((t) => t.theme !== 'drijven' && cats.includes(categoryOf(t.theme)));
+  if (!pool.length || !cats.length) return [];
+  const themes = slots(cats, count, rnd);
   const maxLevel = Math.max(...pool.map((t) => t.level));
   const used = new Set<string>();
   const out: Template[] = [];
   for (let i = 0; i < count; i++) {
-    const theme = themes[i % themes.length];
+    const theme = themes[i];
     const goal = 1 + Math.floor((i * maxLevel) / count);
     const inTheme = pool.filter((t) => t.theme === theme);
     const fresh = inTheme.filter((t) => !used.has(t.id));
@@ -43,7 +63,7 @@ export function planSeries(themes: Theme[], count: number, stored: string[], rnd
     let bestPos = -1;
     let bestDiff = Infinity;
     for (let i = 1; i < queue.length; i++) {
-      if (queue[i].again || themes[i % themes.length] !== t.theme) continue;
+      if (queue[i].again || themes[i] !== t.theme) continue;
       if (queue[i - 1]?.id === t.id || queue[i + 1]?.id === t.id) continue;
       const diff = Math.abs(out[i].level - t.level);
       if (diff < bestDiff) {
@@ -56,15 +76,26 @@ export function planSeries(themes: Theme[], count: number, stored: string[], rnd
   return queue;
 }
 
+/** Het onderwerp van een sjabloon in de reeks (undefined voor een onbekend id). */
+function topicOf(id: string): CategoryId | undefined {
+  const t = TEMPLATES.find((x) => x.id === id);
+  return t && t.theme !== 'drijven' ? categoryOf(t.theme) : undefined;
+}
+
 /**
  * Een vraagstuk dat met hulp of na een fout opgelost werd, komt na 3 andere terug (binnen de reeks), of zo laat
- * als nog kan, maar nooit vlak na zichzelf of naast hetzelfde sjabloon. Is er geen plaats, dan niet in deze reeks
- * (het is wel bewaard voor de volgende keer).
+ * als nog kan, maar nooit vlak na zichzelf of naast hetzelfde sjabloon, en nooit in de plaats van het enige
+ * vraagstuk van een gekozen onderwerp. Is er geen plaats, dan niet in deze reeks (het is wel bewaard voor de
+ * volgende keer).
  */
 export function requeue(queue: QueueItem[], pos: number, id: string): QueueItem[] {
   const j = Math.min(pos + 4, queue.length - 1);
+  const only = (i: number) => {
+    const c = topicOf(queue[i].id);
+    return c !== undefined && !queue.some((x, k) => k !== i && topicOf(x.id) === c);
+  };
   for (let i = j; i >= pos + 2; i--) {
-    if (queue[i].again || queue[i - 1].id === id || queue[i + 1]?.id === id) continue;
+    if (queue[i].again || queue[i - 1].id === id || queue[i + 1]?.id === id || only(i)) continue;
     const out = queue.slice();
     out[i] = { id, again: true };
     return out;

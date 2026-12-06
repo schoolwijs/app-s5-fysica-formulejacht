@@ -181,6 +181,10 @@ export const UI = {
   count: (n: number, total: number) => `Vraagstuk ${n} van ${total}`,
   nextLast: 'Bekijk je resultaat',
   end: (x: number, total: number) => `Klaar! ${x} van de ${total} zonder hulp.`,
+  chooseTitle: 'Formulejacht',
+  chooseQuestion: 'Wat wil je oefenen?',
+  chooseNone: 'Kies minstens één onderwerp.',
+  start: 'Start',
 };
 
 // ---------- Toetsenbord en schermlezer: labels ----------

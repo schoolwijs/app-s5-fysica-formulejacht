@@ -116,3 +116,9 @@ export async function followTips(page: Page, opts: { click?: boolean; beforeComp
   }
   throw new Error('followTips: na 40 tips nog niet klaar');
 }
+
+/** Op het keuzescherm de onderwerpen aanvinken en op Start klikken. */
+export async function choose(page: Page, ...ids: string[]) {
+  for (const id of ids) await page.locator(`#choose .cat[data-category="${id}"]`).click();
+  await page.locator('#choose .start').click();
+}

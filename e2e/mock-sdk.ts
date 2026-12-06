@@ -6,6 +6,8 @@ export interface MockOpts {
   saved?: unknown;
   /** storage.get en evidence.answer weigeren. */
   fail?: boolean;
+  /** Een opdracht van de leerkracht (anders null: vrij oefenen). */
+  assignment?: unknown;
 }
 
 export type Call = [string, ...unknown[]];
@@ -20,7 +22,7 @@ export async function installMockSdk(page: Page, opts: MockOpts) {
     const store = new Map<string, unknown>();
     if (o.saved !== undefined) store.set('formulejacht.v1', o.saved);
     const session = {
-      context: { mode: o.mode, settings: o.settings ?? {}, assignment: null },
+      context: { mode: o.mode, settings: o.settings ?? {}, assignment: o.assignment ?? null },
       ready: () => rec('ready'),
       progress: (done: number, total: number) => rec('progress', done, total),
       evidence: {

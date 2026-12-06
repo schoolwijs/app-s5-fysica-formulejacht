@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { atomsOf, isConst, parseEq } from '../engine/expr';
 import { sideDim } from '../engine/evaluate';
-import { FORMULAS, THEMES, formula } from './formulas';
+import { CATEGORIES, FORMULAS, SKILLS, categoryOf, formula, formulasFor, listFor } from './formulas';
 import { SYMBOLS, dimOf, plainSymbol } from './symbols';
 
 let n = 0;
@@ -17,14 +17,66 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('26 formules, unieke ids, elke groep bestaat', () => {
-    expect(FORMULAS.length).toBe(26);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(26);
-    const groups = new Set([...THEMES.map((t) => t.id), 'drijven']);
+  it('40 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(40);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(40);
+    const groups = new Set([...SKILLS.map((t) => t.id), 'drijven']);
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
+    expect(formula('einstein').src).toBe('E = m*c^2');
     expect(() => formula('bestaat-niet')).toThrow();
-    expect(THEMES.map((t) => t.code)).toEqual(['11.01.07', '11.01.06', '11.01.08', '11.01.13', '11.01.03']);
+  });
+
+  it('6 onderwerpen en 8 vaardigheden; enkel de bestaande vaardigheden hebben een eindtermcode', () => {
+    expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Golven']);
+    expect(SKILLS.map((s) => [s.id, s.category, s.code ?? null])).toEqual([
+      ['beweging', 'kracht-beweging', '11.01.07'],
+      ['krachten', 'kracht-beweging', '11.01.06'],
+      ['cirkelbeweging', 'kracht-beweging', '11.01.08'],
+      ['gravitatie', 'gravitatie', '11.01.13'],
+      ['energie', 'energie', '11.01.03'],
+      ['coulomb', 'coulomb', null],
+      ['elektromagnetisme', 'elektromagnetisme', null],
+      ['golven', 'golven', null],
+    ]);
+    for (const c of CATEGORIES) expect(c.about.length, c.id).toBeGreaterThan(0);
+    expect(categoryOf('cirkelbeweging')).toBe('kracht-beweging');
+    expect(categoryOf('golven')).toBe('golven');
+  });
+
+  it('formulasFor: eigen formules van elk gekozen onderwerp, dan de geleende, elk één keer', () => {
+    expect(formulasFor(['golven'])).toEqual(['golf', 'frequentie', 'erb']);
+    expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'fz', 'wrijving']);
+    const kb = formulasFor(['kracht-beweging']);
+    expect(kb).toHaveLength(17);
+    expect(kb).not.toContain('archimedes');
+    const two = formulasFor(['golven', 'kracht-beweging']);
+    expect(new Set(two).size).toBe(two.length);
+    expect(two.slice(0, 17)).toEqual(kb); // in de volgorde van de onderwerpen, niet van de keuze
+    for (const c of CATEGORIES) for (const id of formulasFor([c.id])) expect(() => formula(id), `${c.id}: ${id}`).not.toThrow();
+    // Elke formule (behalve die van de boot) hoort bij minstens één onderwerp.
+    const all = new Set(formulasFor(CATEGORIES.map((c) => c.id)));
+    for (const f of FORMULAS) if (f.group !== 'drijven') expect(all.has(f.id), f.id).toBe(true);
+  });
+
+  it('extra formules (de boot): achteraan, onder hun eigen kop', () => {
+    expect(formulasFor(['golven'], ['archimedes'])).toEqual(['golf', 'frequentie', 'erb', 'archimedes']);
+    expect(formulasFor(['kracht-beweging'], ['erb'])).toEqual(formulasFor(['kracht-beweging']));
+    const l = listFor(['kracht-beweging'], ['archimedes']);
+    expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Drijven']);
+    expect(l[1].formulas.map((f) => f.id)).toEqual(['archimedes']);
+    expect(listFor(['kracht-beweging'], ['erb']).map((g) => g.label)).toEqual(['Kracht en beweging']);
+  });
+
+  it('listFor: een kop per onderwerp, elke formule één keer', () => {
+    const l = listFor(['coulomb', 'kracht-beweging']);
+    expect(l.map((g) => g.id)).toEqual(['kracht-beweging', 'coulomb']);
+    expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Coulomb']);
+    // F_res = m·a staat bij Kracht en beweging, niet nog eens bij Coulomb.
+    expect(l[0].formulas.map((f) => f.id)).toContain('newton2');
+    expect(l[1].formulas.map((f) => f.id)).not.toContain('newton2');
+    expect(l[1].formulas.map((f) => f.id)).toContain('coulomb');
   });
 
   it('symbolen: weergave en dimensie', () => {
@@ -34,9 +86,24 @@ describe('formules en symbolen', () => {
     expect(plainSymbol('rho')).toBe('ρ');
     expect(plainSymbol('pi')).toBe('π');
     expect(plainSymbol('#2')).toBe('2');
-    expect(dimOf('#2')).toEqual([0, 0, 0]);
-    expect(dimOf('pi')).toEqual([0, 0, 0]);
-    expect(dimOf('F_A')).toEqual([1, 1, -2]);
+    expect(dimOf('#2')).toEqual([0, 0, 0, 0]);
+    expect(dimOf('pi')).toEqual([0, 0, 0, 0]);
+    expect(dimOf('F_A')).toEqual([1, 1, -2, 0]);
+    expect(dimOf('q')).toEqual([0, 0, 1, 1]); // C = A·s
+    expect(dimOf('U')).toEqual([1, 2, -3, -1]); // V
+    expect(dimOf('B')).toEqual([1, 0, -2, -1]); // T
+    expect(dimOf('kC')).not.toEqual(dimOf('k'));
+    expect(dimOf('Eveld')).not.toEqual(dimOf('E'));
+    expect(plainSymbol('kC')).toBe('k');
+    expect(plainSymbol('Eveld')).toBe('E');
+    expect(plainSymbol('mu0')).toBe('μ₀');
+    expect(plainSymbol('q1')).toBe('q₁');
+    expect(plainSymbol('lambda')).toBe('λ');
+    expect(plainSymbol('DPhi')).toBe('ΔΦ');
+    expect(plainSymbol('l')).toBe('ℓ');
+    expect(plainSymbol('eps')).toBe('ε');
+    expect(SYMBOLS.Eveld.unit).toBe('N/C');
+    expect(SYMBOLS.kC.unit).toBe('N·m²/C²');
     expect(SYMBOLS.omega.unit).toBe('rad/s');
     expect(SYMBOLS.mu.unit).toBe('');
   });

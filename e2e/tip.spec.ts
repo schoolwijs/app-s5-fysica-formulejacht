@@ -51,7 +51,7 @@ test('valkuil: uitleg en Stap terug', async ({ page }) => {
 
 test('een overbodige regel boven een foute: de tips draaien niet rond', async ({ page }) => {
   await page.goto('/?t=kist-resultante&seed=1');
-  await mouseDrag(page, card(page, 'arbeid'), page.locator('#sheet'));
+  await mouseDrag(page, card(page, 'hooke'), page.locator('#sheet'));
   const s = (await page.locator('#sheet').boundingBox())!;
   await mouseDrag(page, card(page, 'newton2'), { x: s.x + s.width / 2, y: s.y + s.height - 24 });
   await expect(page.locator('#sheet .eq-row')).toHaveCount(2);

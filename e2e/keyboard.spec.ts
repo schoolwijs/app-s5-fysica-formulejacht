@@ -87,11 +87,11 @@ test.describe('iPad 1024×610, touch', () => {
   test.use({ viewport: { width: 1024, height: 610 }, hasTouch: true });
 
   test('touch-doelen ≥ 44px', async ({ page }) => {
-    await page.goto('/?t=bal-val');
+    await page.goto('/?t=startbaan');
     await card(page, 'evrb-tijdloos').tap();
     await page.locator('.empty-drop').tap();
     await page.waitForTimeout(500);
-    await card(page, 'ek').tap();
+    await card(page, 'newton2').tap();
     await page.locator('.new-eq').tap();
     await page.waitForTimeout(500);
     await expect(page.locator('#sheet .eq-row')).toHaveCount(2);

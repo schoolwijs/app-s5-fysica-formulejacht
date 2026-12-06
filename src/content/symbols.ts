@@ -1,7 +1,7 @@
 // Alle grootheden van de app: hoe ze er uitzien, hun naam, eenheid en dimensie.
 
-/** Dimensie als exponenten van [kg, m, s]. */
-export type Dim = [number, number, number];
+/** Dimensie als exponenten van [kg, m, s, A]. */
+export type Dim = [number, number, number, number];
 
 export interface SymbolInfo {
   base: string;
@@ -11,23 +11,28 @@ export interface SymbolInfo {
   dim: Dim;
 }
 
-const N: Dim = [1, 1, -2];
-const J: Dim = [1, 2, -2];
-const ACC: Dim = [0, 1, -2];
-const VEL: Dim = [0, 1, -1];
-const LEN: Dim = [0, 1, 0];
-const TIME: Dim = [0, 0, 1];
+const N: Dim = [1, 1, -2, 0];
+const J: Dim = [1, 2, -2, 0];
+const ACC: Dim = [0, 1, -2, 0];
+const VEL: Dim = [0, 1, -1, 0];
+const LEN: Dim = [0, 1, 0, 0];
+const TIME: Dim = [0, 0, 1, 0];
+const NONE: Dim = [0, 0, 0, 0];
+const CHARGE: Dim = [0, 0, 1, 1]; // C = A·s
+const VOLT: Dim = [1, 2, -3, -1]; // V = J/C
+const TESLA: Dim = [1, 0, -2, -1]; // T = N/(A·m)
+const WEBER: Dim = [1, 2, -2, -1]; // Wb = T·m²
 
 const force = (sub: string, label: string): SymbolInfo => ({ base: 'F', sub, label, unit: 'N', dim: N });
 const energy = (sub: string, label: string): SymbolInfo => ({ base: 'E', sub, label, unit: 'J', dim: J });
 
 export const SYMBOLS: Record<string, SymbolInfo> = {
-  m: { base: 'm', label: 'massa', unit: 'kg', dim: [1, 0, 0] },
-  M: { base: 'M', label: 'massa van het hemellichaam', unit: 'kg', dim: [1, 0, 0] },
+  m: { base: 'm', label: 'massa', unit: 'kg', dim: [1, 0, 0, 0] },
+  M: { base: 'M', label: 'massa van het hemellichaam', unit: 'kg', dim: [1, 0, 0, 0] },
   g: { base: 'g', label: 'valversnelling', unit: 'm/s²', dim: ACC },
-  G: { base: 'G', label: 'gravitatieconstante', unit: 'N·m²/kg²', dim: [-1, 3, -2] },
-  rho: { base: 'ρ', label: 'dichtheid', unit: 'kg/m³', dim: [1, -3, 0] },
-  V: { base: 'V', label: 'volume', unit: 'm³', dim: [0, 3, 0] },
+  G: { base: 'G', label: 'gravitatieconstante', unit: 'N·m²/kg²', dim: [-1, 3, -2, 0] },
+  rho: { base: 'ρ', label: 'dichtheid', unit: 'kg/m³', dim: [1, -3, 0, 0] },
+  V: { base: 'V', label: 'volume', unit: 'm³', dim: [0, 3, 0, 0] },
   F_A: force('A', 'archimedeskracht'),
   F_z: force('z', 'zwaartekracht'),
   F_res: force('res', 'resulterende kracht'),
@@ -38,8 +43,8 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   F_N: force('N', 'normaalkracht'),
   F_v: force('v', 'veerkracht'),
   F: { base: 'F', label: 'kracht', unit: 'N', dim: N },
-  mu: { base: 'μ', label: 'wrijvingscoëfficiënt', unit: '', dim: [0, 0, 0] },
-  k: { base: 'k', label: 'veerconstante', unit: 'N/m', dim: [1, 0, -2] },
+  mu: { base: 'μ', label: 'wrijvingscoëfficiënt', unit: '', dim: [0, 0, 0, 0] },
+  k: { base: 'k', label: 'veerconstante', unit: 'N/m', dim: [1, 0, -2, 0] },
   u: { base: 'u', label: 'uitrekking', unit: 'm', dim: LEN },
   a: { base: 'a', label: 'versnelling', unit: 'm/s²', dim: ACC },
   a_c: { base: 'a', sub: 'c', label: 'centripetale versnelling', unit: 'm/s²', dim: ACC },
@@ -48,21 +53,50 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   Dx: { base: 'Δx', label: 'verplaatsing', unit: 'm', dim: LEN },
   Dt: { base: 'Δt', label: 'tijdsduur', unit: 's', dim: TIME },
   h: { base: 'h', label: 'hoogte', unit: 'm', dim: LEN },
-  r: { base: 'r', label: 'straal', unit: 'm', dim: LEN },
-  T: { base: 'T', label: 'omlooptijd', unit: 's', dim: TIME },
-  omega: { base: 'ω', label: 'hoeksnelheid', unit: 'rad/s', dim: [0, 0, -1] },
-  f: { base: 'f', label: 'frequentie', unit: 'Hz', dim: [0, 0, -1] },
+  r: { base: 'r', label: 'straal of afstand', unit: 'm', dim: LEN },
+  T: { base: 'T', label: 'periode', unit: 's', dim: TIME },
+  omega: { base: 'ω', label: 'hoeksnelheid', unit: 'rad/s', dim: [0, 0, -1, 0] },
+  f: { base: 'f', label: 'frequentie', unit: 'Hz', dim: [0, 0, -1, 0] },
   E_k: energy('k', 'kinetische energie'),
   E_p: energy('p', 'potentiële energie'),
   E_el: energy('el', 'elastische energie'),
   W: { base: 'W', label: 'arbeid', unit: 'J', dim: J },
-  P: { base: 'P', label: 'vermogen', unit: 'W', dim: [1, 2, -3] },
+  P: { base: 'P', label: 'vermogen', unit: 'W', dim: [1, 2, -3, 0] },
+  E: { base: 'E', label: 'energie', unit: 'J', dim: J },
+  c: { base: 'c', label: 'lichtsnelheid', unit: 'm/s', dim: VEL },
+  // Coulomb. k en E staan in de boeken ook voor de veerconstante en de energie: intern zijn het andere grootheden.
+  kC: { base: 'k', label: 'constante van Coulomb', unit: 'N·m²/C²', dim: [1, 3, -4, -2] },
+  q: { base: 'q', label: 'lading', unit: 'C', dim: CHARGE },
+  q1: { base: 'q', sub: '1', label: 'eerste lading', unit: 'C', dim: CHARGE },
+  q2: { base: 'q', sub: '2', label: 'tweede lading', unit: 'C', dim: CHARGE },
+  Q: { base: 'Q', label: 'bronlading', unit: 'C', dim: CHARGE },
+  F_e: force('e', 'elektrische kracht'),
+  Eveld: { base: 'E', label: 'elektrische veldsterkte', unit: 'N/C', dim: [1, 1, -3, -1] },
+  U: { base: 'U', label: 'spanning', unit: 'V', dim: VOLT },
+  d: { base: 'd', label: 'afstand tussen de platen', unit: 'm', dim: LEN },
+  // Elektromagnetisme
+  B: { base: 'B', label: 'magnetische inductie', unit: 'T', dim: TESLA },
+  I: { base: 'I', label: 'stroomsterkte', unit: 'A', dim: [0, 0, 0, 1] },
+  l: { base: 'ℓ', label: 'lengte', unit: 'm', dim: LEN },
+  mu0: { base: 'μ', sub: '0', label: 'magnetische permeabiliteit van vacuüm', unit: 'T·m/A', dim: [1, 1, -2, -2] },
+  N: { base: 'N', label: 'aantal windingen', unit: '', dim: NONE },
+  F_L: force('L', 'lorentzkracht'),
+  A: { base: 'A', label: 'oppervlakte', unit: 'm²', dim: [0, 2, 0, 0] },
+  Phi: { base: 'Φ', label: 'magnetische flux', unit: 'Wb', dim: WEBER },
+  DPhi: { base: 'ΔΦ', label: 'fluxverandering', unit: 'Wb', dim: WEBER },
+  eps: { base: 'ε', label: 'inductiespanning', unit: 'V', dim: VOLT },
+  U_p: { base: 'U', sub: 'p', label: 'primaire spanning', unit: 'V', dim: VOLT },
+  U_s: { base: 'U', sub: 's', label: 'secundaire spanning', unit: 'V', dim: VOLT },
+  N_p: { base: 'N', sub: 'p', label: 'windingen van de primaire spoel', unit: '', dim: NONE },
+  N_s: { base: 'N', sub: 's', label: 'windingen van de secundaire spoel', unit: '', dim: NONE },
+  // Golven
+  lambda: { base: 'λ', label: 'golflengte', unit: 'm', dim: LEN },
 };
 
 const isConstAtom = (atom: string) => atom.startsWith('#') || atom === 'pi';
 
 export function dimOf(atom: string): Dim {
-  if (isConstAtom(atom)) return [0, 0, 0];
+  if (isConstAtom(atom)) return NONE;
   const s = SYMBOLS[atom];
   if (!s) throw new Error(`onbekend symbool: ${atom}`);
   return s.dim;

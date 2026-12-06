@@ -2,14 +2,17 @@
 // Zonder SDK werkt alles gewoon, met de standaardwaarden en opslag in het geheugen.
 // Een fout van de SDK mag de oefening nooit stoppen: elke belofte gaat door `send`.
 
-import { type Theme, THEMES } from './content/formulas';
+import { CATEGORIES, type CategoryId } from './content/formulas';
 import type { AnswerInput, MilestoneId } from './game/session';
 
 export interface Saved { guideDone: boolean; again: string[] }
 
 export interface Sw {
   mode: 'learner' | 'classroom' | 'preview' | 'assign' | 'guest' | 'standalone';
-  themes: Theme[];
+  /** Bij een opdracht kiest de leerkracht de onderwerpen; anders kiest de leerling. */
+  assigned: boolean;
+  /** De onderwerpen uit de instellingen (standaard alle), in vaste volgorde. */
+  categories: CategoryId[];
   count: number;
   params: { t?: string; seed?: number; gids?: boolean }; // enkel ingevuld in standalone en preview
   ready(): void;
@@ -22,11 +25,11 @@ export interface Sw {
 }
 
 const KEY = 'formulejacht.v1';
-const ALL: Theme[] = THEMES.map((t) => t.id);
+const ALL: CategoryId[] = CATEGORIES.map((c) => c.id);
 const DEFAULT_SAVED = (): Saved => ({ guideDone: false, again: [] });
 
 interface Session {
-  context: { mode: Sw['mode']; settings: Record<string, unknown> };
+  context: { mode: Sw['mode']; settings: Record<string, unknown>; assignment?: unknown };
   ready(): void;
   progress(done: number, total: number): void;
   evidence: {
@@ -37,8 +40,9 @@ interface Session {
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
 }
 
-function themesFrom(x: unknown): Theme[] {
-  const list = Array.isArray(x) ? ALL.filter((t) => x.includes(t)) : [];
+/** Enkel gekende onderwerpen, in vaste volgorde; alle als er geen geldig bij is. */
+function categoriesFrom(x: unknown): CategoryId[] {
+  const list = Array.isArray(x) ? ALL.filter((c) => x.includes(c)) : [];
   return list.length ? list : ALL;
 }
 
@@ -73,7 +77,8 @@ function standalone(search: string): Sw {
   let mem: Saved = DEFAULT_SAVED();
   return {
     mode: 'standalone',
-    themes: ALL,
+    assigned: false,
+    categories: ALL,
     count: 6,
     params: paramsFrom(search),
     ready() {},
@@ -125,7 +130,8 @@ export async function connect(win?: Window & { Schoolwijs?: unknown }): Promise<
   const settings = s.context?.settings ?? {};
   return {
     mode,
-    themes: themesFrom(settings.themes),
+    assigned: s.context?.assignment != null,
+    categories: categoriesFrom(settings.themes),
     count: countFrom(settings.count),
     params: mode === 'standalone' || mode === 'preview' ? paramsFrom(search) : {},
     ready: () => fire(() => s.ready()),

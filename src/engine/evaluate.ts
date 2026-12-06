@@ -94,11 +94,11 @@ const r9 = (x: number) => Math.round(x * 1e9) / 1e9;
 const sameDim = (a: Dim, b: Dim) => a.every((x, i) => x === b[i]);
 
 function termDim(t: Term): Dim | null {
-  const d: Dim = [0, 0, 0];
+  const d: Dim = [0, 0, 0, 0];
   for (const f of t.facs) {
     const fd = f.k === 'atom' ? dimOf(f.atom) : sideDim(f.terms);
     if (!fd) return null;
-    for (let i = 0; i < 3; i++) d[i] = r9(d[i] + fd[i] * f.exp);
+    for (let i = 0; i < d.length; i++) d[i] = r9(d[i] + fd[i] * f.exp);
   }
   return d;
 }
