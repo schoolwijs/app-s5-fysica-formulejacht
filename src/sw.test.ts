@@ -11,11 +11,12 @@ function fakeWin(opts: {
   stored?: unknown;
   fail?: { get?: boolean; answer?: boolean; set?: boolean };
   slowAnswer?: boolean;
+  assignment?: unknown;
 }) {
   const calls: Call[] = [];
   const pending: (() => void)[] = [];
   const session = {
-    context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: null },
+    context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: opts.assignment ?? null },
     ready: () => calls.push(['ready']),
     progress: (d: number, t: number) => calls.push(['progress', d, t]),
     evidence: {
@@ -46,11 +47,12 @@ describe('SDK-koppeling', () => {
   it('zonder Schoolwijs: standalone, standaardwaarden, opslag in het geheugen', async () => {
     const sw = await connect({ location: { search: '' } } as unknown as Window);
     expect(sw.mode).toBe('standalone');
-    expect(sw.themes).toEqual(['beweging', 'krachten', 'cirkelbeweging', 'gravitatie', 'energie']);
+    expect(sw.categories).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
+    expect(sw.assigned).toBe(false);
     expect(sw.count).toBe(6);
     expect(await sw.load()).toEqual({ guideDone: false, again: [] });
-    sw.save({ guideDone: true, again: ['slee'] });
-    expect(await sw.load()).toEqual({ guideDone: true, again: ['slee'] });
+    sw.save({ guideDone: true, again: ['slee'], categories: ['golven'] });
+    expect(await sw.load()).toEqual({ guideDone: true, again: ['slee'], categories: ['golven'] });
     // De rest mag niets doen en niets breken.
     sw.ready();
     sw.progress(1, 6);
@@ -60,10 +62,12 @@ describe('SDK-koppeling', () => {
   });
 
   it('met Schoolwijs: instellingen gefilterd en geknipt; answer en milestone gaan door; complete wacht op lopende sends', async () => {
-    const f = fakeWin({ settings: { themes: ['beweging', 'onzin'], count: 20 }, slowAnswer: true, stored: { guideDone: true, again: ['kar', 3] } });
+    const f = fakeWin({ settings: { themes: ['golven', 'onzin', 'coulomb'], count: 20 }, slowAnswer: true, stored: { guideDone: true, again: ['kar', 3] } });
     const sw = await connect(f.win);
     expect(sw.mode).toBe('learner');
-    expect(sw.themes).toEqual(['beweging']);
+    expect(sw.assigned).toBe(false);
+    // In vaste volgorde, wat de leerkracht ook eerst aanvinkte.
+    expect(sw.categories).toEqual(['coulomb', 'golven']);
     expect(sw.count).toBe(12);
     expect(await sw.load()).toEqual({ guideDone: true, again: ['kar'] });
     expect(f.calls).toContainEqual(['get', 'formulejacht.v1']);
@@ -85,7 +89,14 @@ describe('SDK-koppeling', () => {
     expect(f.calls).toContainEqual(['progress', 1, 4]);
 
     expect((await connect(fakeWin({ settings: { themes: [], count: 2.4 } }).win)).count).toBe(4);
-    expect((await connect(fakeWin({ settings: { themes: [] } }).win)).themes.length).toBe(5);
+    expect((await connect(fakeWin({ settings: { themes: [] } }).win)).categories.length).toBe(6);
+    expect((await connect(fakeWin({ settings: { themes: ['beweging'] } }).win)).categories.length).toBe(6);
+    expect((await connect(fakeWin({ assignment: { id: 'a1' } }).win)).assigned).toBe(true);
+    // De bewaarde keuze: enkel geldige onderwerpen; een lege keuze is geen keuze.
+    expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: ['golven', 'x', 4] } }).win)).load()).toEqual({
+      guideDone: true, again: [], categories: ['golven'],
+    });
+    expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: [] } }).win)).load()).toEqual({ guideDone: true, again: [] });
     expect((await connect(fakeWin({ settings: { count: 'veel' } }).win)).count).toBe(6);
     expect(await (await connect(fakeWin({ stored: 'onzin' }).win)).load()).toEqual({ guideDone: false, again: [] });
   });

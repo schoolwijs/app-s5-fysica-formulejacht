@@ -5,7 +5,7 @@
 
 import './ui/style.css';
 import { drawProblem, mulberry32 } from './content/draw';
-import { THEMES, type Theme } from './content/formulas';
+import { type CategoryId, categoryOf, SKILLS, type SkillId } from './content/formulas';
 import { GUIDE, type Template, formulasOf, template } from './content/problems';
 import { planSeries, type QueueItem, requeue } from './game/series';
 import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
@@ -14,7 +14,7 @@ import { UI } from './texts';
 import { setNextLabel, showEnd, showProblem } from './ui/app';
 import type { SheetView } from './ui/sheet';
 
-const isTheme = (x: string): x is Theme => THEMES.some((t) => t.id === x);
+const isSkill = (x: string): x is SkillId => SKILLS.some((t) => t.id === x);
 
 function knownTemplate(id: string | undefined): Template | null {
   if (!id) return null;
@@ -32,9 +32,15 @@ async function main() {
   const rnd = mulberry32(p.seed ?? Date.now() >>> 0);
 
   const only = knownTemplate(p.t);
-  let queue: QueueItem[] = only ? [{ id: only.id, again: false }] : planSeries(sw.themes, sw.count, saved.again, rnd);
+  let queue: QueueItem[] = only ? [{ id: only.id, again: false }] : planSeries(sw.categories, sw.count, saved.again, rnd);
   const total = queue.length;
-  const prog: Progress = { themes: sw.themes, correctThemes: [], reached: [] };
+  // De mijlpaal "elk gekozen onderwerp" telt enkel de onderwerpen die echt in de reeks zitten.
+  const inQueue = new Set<CategoryId>();
+  for (const x of queue) {
+    const sk = template(x.id).theme;
+    if (isSkill(sk)) inQueue.add(categoryOf(sk));
+  }
+  const prog: Progress = { categories: [...inQueue], correctCategories: [], reached: [] };
   let pos = 0;
   let done = 0;
   let score = 0;
@@ -90,7 +96,7 @@ async function main() {
     const d = drawProblem(t, rnd);
     const rec: ProblemRecord = {
       id: t.id,
-      theme: t.theme as Theme,
+      skill: t.theme as SkillId,
       level: t.level,
       hints: 0,
       wrong: false,
@@ -120,19 +126,19 @@ async function main() {
 
   function solved(t: Template, rec: ProblemRecord, value: number, truth: number) {
     const o = outcome(rec, value, truth, t.asked, Date.now(), prog);
-    // Bewijs enkel voor een echt thema (?t=boot is het voorbeeld, zonder vaardigheid in het manifest).
-    if (isTheme(rec.theme)) {
+    // Bewijs enkel voor een echte vaardigheid (?t=boot is het voorbeeld, zonder vaardigheid in het manifest).
+    if (isSkill(rec.skill)) {
       sw.answer(o.answer);
       for (const m of o.milestones) sw.milestone(m);
     }
     prog.reached.push(...o.milestones);
     if (o.correct) {
       score++;
-      prog.correctThemes.push(rec.theme);
+      if (isSkill(rec.skill)) prog.correctCategories.push(categoryOf(rec.skill));
     }
     done++;
     sw.progress(done, total);
-    if (isTheme(rec.theme)) {
+    if (isSkill(rec.skill)) {
       saved.again = updateAgain(saved.again, t.id, o.correct);
       sw.save(saved);
     }

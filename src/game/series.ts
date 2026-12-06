@@ -1,23 +1,38 @@
 // De reeks: welke sjablonen in welke volgorde, en een fout vraagstuk dat terugkomt.
 
-import type { Theme } from '../content/formulas';
+import { type CategoryId, categoryOf, SKILLS, type SkillId } from '../content/formulas';
 import { type Template, TEMPLATES } from '../content/problems';
 
 export interface QueueItem { id: string; again: boolean }
 
+/** De vaardigheid op elke plaats: de onderwerpen om beurten, en binnen een onderwerp de vaardigheden om beurten. */
+function slots(cats: readonly CategoryId[], count: number): SkillId[] {
+  const turns = new Map<CategoryId, number>();
+  const out: SkillId[] = [];
+  for (let i = 0; i < count; i++) {
+    const c = cats[i % cats.length];
+    const skills = SKILLS.filter((s) => s.category === c);
+    const k = turns.get(c) ?? 0;
+    turns.set(c, k + 1);
+    out.push(skills[k % skills.length].id);
+  }
+  return out;
+}
+
 /**
- * `count` vraagstukken uit de gekozen thema's: de thema's om beurten, van makkelijk naar moeilijker,
- * eerst nog niet gebruikte sjablonen, nooit twee keer hetzelfde na elkaar.
- * Bewaarde sjablonen (fout of met hulp de vorige keer) komen terug op een plaats met hetzelfde thema.
+ * `count` vraagstukken uit de gekozen onderwerpen: de onderwerpen om beurten (en daarbinnen de vaardigheden),
+ * van makkelijk naar moeilijker, eerst nog niet gebruikte sjablonen, nooit twee keer hetzelfde na elkaar.
+ * Bewaarde sjablonen (fout of met hulp de vorige keer) komen terug op een plaats met dezelfde vaardigheid.
  */
-export function planSeries(themes: Theme[], count: number, stored: string[], rnd: () => number): QueueItem[] {
-  const pool = TEMPLATES.filter((t) => (themes as string[]).includes(t.theme));
-  if (!pool.length || !themes.length) return [];
+export function planSeries(cats: readonly CategoryId[], count: number, stored: string[], rnd: () => number): QueueItem[] {
+  const pool = TEMPLATES.filter((t) => t.theme !== 'drijven' && cats.includes(categoryOf(t.theme)));
+  if (!pool.length || !cats.length) return [];
+  const themes = slots(cats, count);
   const maxLevel = Math.max(...pool.map((t) => t.level));
   const used = new Set<string>();
   const out: Template[] = [];
   for (let i = 0; i < count; i++) {
-    const theme = themes[i % themes.length];
+    const theme = themes[i];
     const goal = 1 + Math.floor((i * maxLevel) / count);
     const inTheme = pool.filter((t) => t.theme === theme);
     const fresh = inTheme.filter((t) => !used.has(t.id));
@@ -43,7 +58,7 @@ export function planSeries(themes: Theme[], count: number, stored: string[], rnd
     let bestPos = -1;
     let bestDiff = Infinity;
     for (let i = 1; i < queue.length; i++) {
-      if (queue[i].again || themes[i % themes.length] !== t.theme) continue;
+      if (queue[i].again || themes[i] !== t.theme) continue;
       if (queue[i - 1]?.id === t.id || queue[i + 1]?.id === t.id) continue;
       const diff = Math.abs(out[i].level - t.level);
       if (diff < bestDiff) {

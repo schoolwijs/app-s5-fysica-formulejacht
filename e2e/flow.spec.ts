@@ -25,11 +25,12 @@ test('standalone: het voorbeeld met automatische tips, dan de reeks', async ({ p
   expect(errs).toEqual([]);
 });
 
-test('reeks met de SDK', async ({ page }) => {
+test('reeks met de SDK: een opdracht over Kracht en beweging', async ({ page }) => {
   await installMockSdk(page, {
     mode: 'preview',
-    settings: { themes: ['beweging'], count: 4 },
+    settings: { themes: ['kracht-beweging'], count: 4 },
     saved: { guideDone: true, again: [] },
+    assignment: { id: 'a1' },
   });
   await page.goto('/?seed=3');
   await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 4');
@@ -45,7 +46,8 @@ test('reeks met de SDK', async ({ page }) => {
   const answers = (await callsOf(page, 'answer')).map((c) => c[0] as { skills: string[]; correct: boolean; hints: number });
   expect(answers).toHaveLength(4);
   for (const a of answers) {
-    expect(a.skills).toEqual(['beweging']);
+    expect(['beweging', 'krachten', 'cirkelbeweging']).toContain(a.skills[0]);
+    expect(a.skills).toHaveLength(1);
     expect(a.correct).toBe(false);
     expect(a.hints).toBeGreaterThanOrEqual(1);
   }
