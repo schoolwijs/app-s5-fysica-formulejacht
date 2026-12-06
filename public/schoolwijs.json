@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "formulejacht-fysica",
   "title": "Formulejacht: fysica",
-  "summary": "Los fysicavraagstukken op door formules in elkaar te pluggen en zelf om te vormen. Kies uit kracht en beweging, gravitatie, energie, Coulomb, elektromagnetisme en golven.",
+  "summary": "Los fysicavraagstukken op door formules in elkaar te pluggen en om te vormen. Kracht en beweging, gravitatie, energie, Coulomb, elektromagnetisme en golven.",
   "cover": "cover.svg",
   "languages": ["nl"],
   "grades": ["s5", "s6"],

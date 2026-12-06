@@ -10,6 +10,11 @@ describe('schoolwijs.json', () => {
     expect(manifest.title).toBe('Formulejacht: fysica');
   });
 
+  it('de summary is hoogstens 160 tekens (de upload weigert langer) en noemt de zes onderwerpen', () => {
+    expect([...manifest.summary].length).toBeLessThanOrEqual(160);
+    for (const c of CATEGORIES) expect(manifest.summary.toLowerCase()).toContain(c.label.toLowerCase());
+  });
+
   it('de vaardigheden zijn precies die van de app, zonder doelen; enkel de eindtermen hebben een code', () => {
     expect(Object.keys(manifest.skills)).toEqual(SKILLS.map((t) => t.id));
     const skills = manifest.skills as Record<string, { label: string; goals: unknown[] }>;
