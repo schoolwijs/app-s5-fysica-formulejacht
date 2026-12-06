@@ -43,15 +43,23 @@ function renderList(list: HTMLElement, shelf: Shelf) {
   list.scrollLeft = 0;
 }
 
-/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld" (met `skip`: de knop Overslaan). */
+/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld". `skip`: de knop Overslaan onderaan. */
 export interface Head { count?: string; pill?: string; skip?: () => void }
 
 /** Het vraagstuk is weg of vervangen: de focus gaat naar de titel van het nieuwe, zodat een schermlezer verder kan. */
 const focusProblem = () => (document.querySelector('#problem h1') as HTMLElement | null)?.focus();
 
-/** Haalt de knop Overslaan weg (het voorbeeld is opgelost: Volgende doet hetzelfde). */
+/** Wat Overslaan (onderaan, enkel bij het voorbeeld) doet; null: de knop is verborgen. */
+let onSkip: (() => void) | null = null;
+
+function setSkip(go: (() => void) | null) {
+  onSkip = go;
+  $('skip').hidden = !go;
+}
+
+/** Verbergt Overslaan (het voorbeeld is opgelost: Volgende doet hetzelfde). */
 export function hideSkip() {
-  document.querySelector('#problem .skip')?.remove();
+  setSkip(null);
 }
 
 function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
@@ -63,17 +71,6 @@ function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
   title.tabIndex = -1; // focus na het keuzescherm
   const head = h('div', 'problem-head', title, count);
   if (top.pill) head.insertBefore(h('span', 'badge pill', top.pill), count);
-  if (top.skip) {
-    const go = top.skip;
-    const skip = h('button', 'tool skip', UI.skip) as HTMLButtonElement;
-    skip.type = 'button';
-    skip.setAttribute('aria-label', UI.skipLabel);
-    skip.addEventListener('click', () => {
-      go();
-      focusProblem();
-    });
-    head.append(skip);
-  }
   const text = h('p', 'problem-text', d.text);
   text.onclick = () => text.classList.toggle('open');
   const givens = h('div', 'givens');
@@ -94,6 +91,12 @@ function wire() {
   $('clear').addEventListener('click', () => current?.clear());
   $('compute').addEventListener('click', () => current?.compute());
   $('tip').addEventListener('click', () => current?.hint());
+  $('skip').addEventListener('click', () => {
+    const go = onSkip;
+    if (!go) return;
+    go();
+    focusProblem(); // de knop is weg
+  });
 }
 
 /** Toont één vraagstuk: vult #problem, #list (de formules van `shelf`) en #sheet, met een nieuw blad. */
@@ -102,6 +105,7 @@ export function showProblem(d: Drawn, hooks: SheetHooks, shelf: Shelf, top: Head
   wire();
   renderList($('list'), shelf);
   renderProblem($('problem'), d, top);
+  setSkip(top.skip ?? null);
   current = new SheetView($('sheet'), $('list'), d, hooks, formulasFor(shelf.cats, shelf.extra));
   return current;
 }

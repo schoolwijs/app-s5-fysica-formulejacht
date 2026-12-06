@@ -70,8 +70,6 @@ button { font: inherit; color: inherit; }
   background: var(--deep); color: #fff; border-radius: 999px; padding: 0.15rem 0.5rem;
 }
 .count { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-/* Overslaan (enkel bij het voorbeeld): rechts op de lijn van de titel, klein (op touch toch 44px, zie onder). */
-.skip { margin-left: auto; flex: none; min-height: 2rem; padding: 0 0.75rem; font-size: 0.8rem; }
 .problem-text { margin: 0.35rem 0 0.55rem; line-height: 1.4; font-size: 0.98rem; }
 .givens { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chip {
@@ -403,7 +401,7 @@ body.drag-out .list { box-shadow: 0 0 0 4px rgba(194, 69, 61, 0.5), var(--shadow
 }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn.primary { background: var(--green); border-color: var(--green); color: #fff; flex: none; }
-#tip { flex: none; }
+#tip, #skip { flex: none; }
 #compute { min-width: 8rem; }
 .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
@@ -546,4 +544,11 @@ html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { an
 @media (max-width: 499px) {
   .cat-grid { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   .cat { min-height: 3.3rem; padding: 0.45rem 2.2rem 0.5rem 0.75rem; gap: 0.05rem; }
+}
+
+/* Gsm, bij het voorbeeld (met Overslaan): de tip krijgt een eigen regel boven de drie knoppen. */
+@media (max-width: 499px) {
+  .foot:has(#skip:not([hidden])) { flex-wrap: wrap; }
+  .foot:has(#skip:not([hidden])) .feedback { flex-basis: 100%; }
+  #skip { margin-left: auto; }
 }
