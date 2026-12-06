@@ -179,12 +179,7 @@ async function main() {
   }
 
   if (only || sw.assigned) begin(sw.categories);
-  else
-    showChoose(saved.categories ?? sw.categories, (cats) => {
-      saved.categories = cats;
-      sw.save(saved);
-      begin(cats);
-    });
+  else showChoose(begin);
   ready();
 }
 

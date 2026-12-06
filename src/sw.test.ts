@@ -51,8 +51,8 @@ describe('SDK-koppeling', () => {
     expect(sw.assigned).toBe(false);
     expect(sw.count).toBe(6);
     expect(await sw.load()).toEqual({ guideDone: false, again: [] });
-    sw.save({ guideDone: true, again: ['slee'], categories: ['golven'] });
-    expect(await sw.load()).toEqual({ guideDone: true, again: ['slee'], categories: ['golven'] });
+    sw.save({ guideDone: true, again: ['slee'] });
+    expect(await sw.load()).toEqual({ guideDone: true, again: ['slee'] });
     // De rest mag niets doen en niets breken.
     sw.ready();
     sw.progress(1, 6);
@@ -92,11 +92,10 @@ describe('SDK-koppeling', () => {
     expect((await connect(fakeWin({ settings: { themes: [] } }).win)).categories.length).toBe(6);
     expect((await connect(fakeWin({ settings: { themes: ['beweging'] } }).win)).categories.length).toBe(6);
     expect((await connect(fakeWin({ assignment: { id: 'a1' } }).win)).assigned).toBe(true);
-    // De bewaarde keuze: enkel geldige onderwerpen; een lege keuze is geen keuze.
-    expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: ['golven', 'x', 4] } }).win)).load()).toEqual({
-      guideDone: true, again: [], categories: ['golven'],
+    // Een oude bewaarde keuze van het keuzescherm valt weg: de leerling kiest elke keer opnieuw.
+    expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: ['golven'] } }).win)).load()).toEqual({
+      guideDone: true, again: [],
     });
-    expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: [] } }).win)).load()).toEqual({ guideDone: true, again: [] });
     expect((await connect(fakeWin({ settings: { count: 'veel' } }).win)).count).toBe(6);
     expect(await (await connect(fakeWin({ stored: 'onzin' }).win)).load()).toEqual({ guideDone: false, again: [] });
   });

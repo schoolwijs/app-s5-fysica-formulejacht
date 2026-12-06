@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CATEGORIES, formulasFor } from '../src/content/formulas';
-import { followTips, noPageScroll } from './helpers';
+import { choose, followTips, noPageScroll } from './helpers';
 import { callsOf, installMockSdk } from './mock-sdk';
 
 const SHOTS = 'test-results/shots';
@@ -11,24 +11,31 @@ const headings = (page: Page) => page.locator('#list .theme').allTextContents();
 
 test.use({ viewport: { width: 1366, height: 550 } });
 
-test('vrij oefenen: kiezen, Start uit zonder keuze, de keuze wordt bewaard', async ({ page }) => {
+test('vrij oefenen: niets staat aan, Start pas na een keuze, de keuze wordt niet bewaard', async ({ page }) => {
   await installMockSdk(page, { mode: 'learner', saved: { guideDone: true, again: [] } });
   await page.goto('/');
   await expect(page.locator('#choose')).toBeVisible();
   await expect(page.locator('main.app')).toBeHidden();
   await expect(page.locator('#choose h1')).toHaveText('Formulejacht');
   await expect(page.locator('#choose')).toContainText('Wat wil je oefenen?');
-  // Standaard staat alles aan.
-  for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'true');
+  // Niets staat aan: de leerling moet zelf kiezen.
+  for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'false');
   await expect(tile(page, 'kracht-beweging')).toContainText('ERB, EVRB');
-  // Alles uit: Start kan niet, en dat staat er ook.
-  for (const c of CATEGORIES) await tile(page, c.id).click();
   await expect(start(page)).toBeDisabled();
   await expect(page.locator('#choose .choose-note')).toHaveText('Kies minstens één onderwerp.');
+  // Een klik op Start doet dan niets.
+  await start(page).click({ force: true });
+  await expect(page.locator('#choose')).toBeVisible();
   await tile(page, 'golven').click();
   await tile(page, 'coulomb').click();
   await expect(start(page)).toBeEnabled();
   await expect(page.locator('#choose .choose-note')).toHaveText('');
+  // Weer uit en aan: Start volgt.
+  await tile(page, 'golven').click();
+  await tile(page, 'coulomb').click();
+  await expect(start(page)).toBeDisabled();
+  await tile(page, 'coulomb').click();
+  await tile(page, 'golven').click();
   expect(await callsOf(page, 'ready')).toHaveLength(1);
   await start(page).click();
 
@@ -37,16 +44,15 @@ test('vrij oefenen: kiezen, Start uit zonder keuze, de keuze wordt bewaard', asy
   // De lijst: enkel de gekozen onderwerpen, in vaste volgorde, elke formule één keer.
   expect(await headings(page)).toEqual(['Coulomb', 'Golven']);
   expect(await listIds(page)).toEqual(formulasFor(['coulomb', 'golven']));
-  const sets = await callsOf(page, 'storage.set');
-  expect(sets.at(-1)![1]).toMatchObject({ categories: ['coulomb', 'golven'] });
+  for (const [, v] of await callsOf(page, 'storage.set')) expect(v).not.toHaveProperty('categories');
   expect(await callsOf(page, 'ready')).toHaveLength(1);
 });
 
-test('de vorige keuze staat al aan; dan eerst het voorbeeld, met de formules van de boot', async ({ page }) => {
+test('ook met een oude bewaarde keuze start het scherm leeg; dan eerst het voorbeeld, met de formules van de boot', async ({ page }) => {
   await installMockSdk(page, { mode: 'learner', saved: { guideDone: false, again: [], categories: ['energie'] } });
   await page.goto('/');
-  for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', String(c.id === 'energie'));
-  await start(page).click();
+  for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'false');
+  await choose(page, 'energie');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
   expect(await headings(page)).toEqual(['Kracht en beweging', 'Drijven']);
   await followTips(page, { click: false });
@@ -63,30 +69,37 @@ test('keuzescherm met het toetsenbord', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(tile(page, 'kracht-beweging')).toBeFocused();
   await page.keyboard.press('Space');
+  await expect(tile(page, 'kracht-beweging')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Space');
   await expect(tile(page, 'kracht-beweging')).toHaveAttribute('aria-pressed', 'false');
-  for (let i = 0; i < 4; i++) {
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-  }
-  await expect(tile(page, 'elektromagnetisme')).toHaveAttribute('aria-pressed', 'false');
+  // Zonder keuze is Start toch bereikbaar, en zegt het waarom het niet gaat.
+  for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+  await expect(start(page)).toBeFocused();
+  await expect(start(page)).toHaveAttribute('aria-disabled', 'true');
+  await expect(start(page)).toHaveAccessibleDescription('Kies minstens één onderwerp.');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#choose')).toBeVisible();
+  // Golven aan (Shift+Tab terug), dan Start.
+  await page.keyboard.press('Shift+Tab');
+  await expect(tile(page, 'golven')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(tile(page, 'golven')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(start(page)).toBeFocused();
+  await expect(start(page)).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
 });
 
 test('na Start staat de focus op het vraagstuk', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#choose .start').click();
+  await choose(page, 'golven');
   await expect(page.locator('#problem h1')).toBeFocused();
   await expect(page.locator('#problem h1')).toHaveText('De boot');
 });
 
 test('een onbekend sjabloon (?t=): gewoon kiezen, en de eerste keer het voorbeeld', async ({ page }) => {
   await page.goto('/?t=bestaat-niet');
-  await page.locator('#choose .start').click();
+  await choose(page, 'golven');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
 });
 

@@ -5,8 +5,7 @@
 import { CATEGORIES, type CategoryId } from './content/formulas';
 import type { AnswerInput, MilestoneId } from './game/session';
 
-/** `categories`: de laatste keuze van de leerling op het keuzescherm. */
-export interface Saved { guideDone: boolean; again: string[]; categories?: CategoryId[] }
+export interface Saved { guideDone: boolean; again: string[] }
 
 export interface Sw {
   mode: 'learner' | 'classroom' | 'preview' | 'assign' | 'guest' | 'standalone';
@@ -41,11 +40,9 @@ interface Session {
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
 }
 
-/** Enkel gekende onderwerpen, in vaste volgorde; leeg als er geen geldig bij is. */
-const validCategories = (x: unknown): CategoryId[] => (Array.isArray(x) ? ALL.filter((c) => x.includes(c)) : []);
-
+/** Enkel gekende onderwerpen, in vaste volgorde; alle als er geen geldig bij is. */
 function categoriesFrom(x: unknown): CategoryId[] {
-  const list = validCategories(x);
+  const list = Array.isArray(x) ? ALL.filter((c) => x.includes(c)) : [];
   return list.length ? list : ALL;
 }
 
@@ -57,13 +54,10 @@ function countFrom(x: unknown): number {
 function savedFrom(x: unknown): Saved {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return DEFAULT_SAVED();
   const o = x as Record<string, unknown>;
-  const out: Saved = {
+  return {
     guideDone: o.guideDone === true,
     again: Array.isArray(o.again) ? o.again.filter((s): s is string => typeof s === 'string') : [],
   };
-  const cats = validCategories(o.categories);
-  if (cats.length) out.categories = cats;
-  return out;
 }
 
 function paramsFrom(search: string): Sw['params'] {

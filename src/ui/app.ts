@@ -88,24 +88,26 @@ export function showProblem(d: Drawn, hooks: SheetHooks, shelf: Shelf, top: Head
 }
 
 /**
- * Het keuzescherm bij vrij oefenen: de onderwerpen als aan/uit-knoppen (de vorige keuze staat aan), en Start.
- * Start kan pas met minstens één onderwerp.
+ * Het keuzescherm bij vrij oefenen: de onderwerpen als aan/uit-knoppen. Niets staat aan: de leerling kiest zelf.
+ * Start werkt pas met minstens één onderwerp; zonder keuze blijft Start bereikbaar en zegt het waarom.
  */
-export function showChoose(initial: readonly CategoryId[], onStart: (cats: CategoryId[]) => void) {
+export function showChoose(onStart: (cats: CategoryId[]) => void) {
   const app = document.querySelector('main.app') as HTMLElement;
   const el = $('choose');
-  const picked = new Set<CategoryId>(initial);
+  const picked = new Set<CategoryId>();
   const title = h('h1', '', UI.chooseTitle);
   title.id = 'choose-title';
   title.tabIndex = -1;
   const question = h('p', 'choose-q', UI.chooseQuestion);
   question.id = 'choose-q';
   const note = h('p', 'choose-note', '');
+  note.id = 'choose-note';
   note.setAttribute('role', 'status');
   const start = h('button', 'btn primary start', UI.start) as HTMLButtonElement;
   start.type = 'button';
+  start.setAttribute('aria-describedby', 'choose-note');
   const update = () => {
-    start.disabled = picked.size === 0;
+    start.setAttribute('aria-disabled', String(picked.size === 0));
     note.textContent = picked.size ? '' : UI.chooseNone;
   };
   const tiles = CATEGORIES.map((c) => {

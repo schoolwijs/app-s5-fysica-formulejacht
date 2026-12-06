@@ -113,8 +113,8 @@ gaat: "Kracht en beweging" houdt er drie, zodat de leerkracht nog ziet waar het 
 | Golven | v = λ·f | golven |
 
 - **Met een opdracht** (`sw.context.assignment` ingevuld): de onderwerpen uit de instelling `themes`; de reeks begint meteen.
-- **Vrij oefenen** (ook digibord en preview): eerst een keuzescherm met de 6 onderwerpen als aan/uit-tegels. De vorige keuze
-  staat al aan (anders alles); "Start" kan pas met minstens één onderwerp. De keuze wordt bewaard.
+- **Vrij oefenen** (ook digibord en preview): eerst een keuzescherm met de 6 onderwerpen als aan/uit-tegels. Niets
+  staat aan: de leerling moet zelf kiezen. "Start" werkt pas met minstens één onderwerp. De keuze wordt niet bewaard.
 - **`?t=<sjabloon>`** (standalone en preview): één vraagstuk, met de formules van zijn onderwerp, zonder keuzescherm.
 
 ### Formulelijst (enkel de gekozen onderwerpen, zonder situatieformules)
@@ -287,7 +287,7 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
   - Op het einde een eindscherm ("Klaar! x van de y zonder hulp", zonder herstartknop) en `evidence.complete({ score: x, max: count })`.
 - **Zonder opdracht:** het keuzescherm (zie "Onderwerpen").
 - **Zonder SDK:** alles werkt, de bewaring zit in het geheugen.
-- **Storage:** `formulejacht.v1` = `{ guideDone: boolean, again: string[], categories?: string[] }` (de laatste keuze).
+- **Storage:** `formulejacht.v1` = `{ guideDone: boolean, again: string[] }`.
 
 ### Teksten (exact)
 **Terugkaatsen:**
