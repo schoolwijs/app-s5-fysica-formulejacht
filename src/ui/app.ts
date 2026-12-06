@@ -1,7 +1,7 @@
 // De schermindeling rond het blad: het vraagstukpaneel, de formulelijst en de knoppen in de voet.
 
 import type { Drawn } from '../content/draw';
-import { FORMULAS, THEMES } from '../content/formulas';
+import { FORMULAS, SKILLS } from '../content/formulas';
 import { SYMBOLS } from '../content/symbols';
 import { parseEq } from '../engine/expr';
 import { fmtGiven } from '../engine/units';
@@ -19,7 +19,7 @@ function renderList(list: HTMLElement) {
   if (list.querySelector('.card')) return;
   let n = 0;
   const mkId = () => `k${n++}`;
-  const label = (g: string) => THEMES.find((t) => t.id === g)?.label ?? 'Drijven';
+  const label = (g: string) => SKILLS.find((t) => t.id === g)?.label ?? 'Drijven';
   let group = '';
   let cards: HTMLElement | null = null;
   for (const f of FORMULAS) {
