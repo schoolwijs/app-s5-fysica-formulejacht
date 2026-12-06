@@ -644,6 +644,6 @@ export function template(id: string): Template {
 
 /** De formules die de leerling bij dit sjabloon minstens ziet: die van zijn onderwerp. De boot krijgt de Archimedeskracht erbij. */
 export function formulasOf(t: Template): string[] {
-  if (t.theme === 'drijven') return [...formulasFor(['kracht-beweging']), 'archimedes'];
+  if (t.theme === 'drijven') return formulasFor(['kracht-beweging'], ['archimedes']);
   return formulasFor([categoryOf(t.theme)]);
 }

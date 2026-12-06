@@ -12,9 +12,10 @@ const errors = (page: Page) => {
   return list;
 };
 
-test('standalone: het voorbeeld met automatische tips, dan de reeks', async ({ page }) => {
+test('standalone: kiezen, het voorbeeld met automatische tips, dan de reeks', async ({ page }) => {
   const errs = errors(page);
   await page.goto('/');
+  await page.locator('#choose .start').click();
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
   await expect(page.locator('#feedback')).toContainText('Zet Archimedeskracht op het blad.');
   await followTips(page, { click: false });
@@ -101,6 +102,7 @@ test('falende SDK', async ({ page }) => {
   const errs = errors(page);
   await installMockSdk(page, { mode: 'learner', fail: true });
   await page.goto('/');
+  await page.locator('#choose .start').click();
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
   await followTips(page);
   await expect(page.locator('#feedback')).toContainText('Juist:');
@@ -115,9 +117,11 @@ test('falende SDK', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
-test('classroom: geen voorbeeld', async ({ page }) => {
+test('classroom (digibord): eerst kiezen, geen voorbeeld', async ({ page }) => {
   await installMockSdk(page, { mode: 'classroom' });
   await page.goto('/');
+  await expect(page.locator('#choose')).toBeVisible();
+  await page.locator('#choose .start').click();
   await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 6');
   await expect(page.locator('.problem .pill')).toHaveCount(0);
 });
@@ -142,6 +146,7 @@ test('een fout antwoord blijft fout, ook na Stap terug', async ({ page }) => {
 
 test('voorbeeld: de schermlezer hoort de stap en de tip', async ({ page }) => {
   await page.goto('/');
+  await page.locator('#choose .start').click();
   await mouseDrag(page, card(page, 'archimedes'), page.locator('#sheet'));
   await expect(page.locator('#live')).toContainText('Archimedeskracht');
   await expect(page.locator('#live')).toContainText('Sleep Zwaartekracht op het gat');

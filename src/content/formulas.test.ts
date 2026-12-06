@@ -60,9 +60,19 @@ describe('formules en symbolen', () => {
     for (const f of FORMULAS) if (f.group !== 'drijven') expect(all.has(f.id), f.id).toBe(true);
   });
 
+  it('extra formules (de boot): achteraan, onder hun eigen kop', () => {
+    expect(formulasFor(['golven'], ['archimedes'])).toEqual(['golf', 'frequentie', 'erb', 'archimedes']);
+    expect(formulasFor(['kracht-beweging'], ['erb'])).toEqual(formulasFor(['kracht-beweging']));
+    const l = listFor(['kracht-beweging'], ['archimedes']);
+    expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Drijven']);
+    expect(l[1].formulas.map((f) => f.id)).toEqual(['archimedes']);
+    expect(listFor(['kracht-beweging'], ['erb']).map((g) => g.label)).toEqual(['Kracht en beweging']);
+  });
+
   it('listFor: een kop per onderwerp, elke formule één keer', () => {
     const l = listFor(['coulomb', 'kracht-beweging']);
-    expect(l.map((g) => g.category.id)).toEqual(['kracht-beweging', 'coulomb']);
+    expect(l.map((g) => g.id)).toEqual(['kracht-beweging', 'coulomb']);
+    expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Coulomb']);
     // F_res = m·a staat bij Kracht en beweging, niet nog eens bij Coulomb.
     expect(l[0].formulas.map((f) => f.id)).toContain('newton2');
     expect(l[1].formulas.map((f) => f.id)).not.toContain('newton2');

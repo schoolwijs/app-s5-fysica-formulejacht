@@ -36,10 +36,10 @@ export interface Category {
 export const CATEGORIES: Category[] = [
   { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'ERB, EVRB, vrije val, worp, ECB, Newton', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
-  { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E = m·c²', borrow: ['fz', 'wrijving'] },
+  { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, spanning', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu'] },
-  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, v = λ·f', borrow: ['frequentie', 'erb'] },
+  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, v\u00a0=\u00a0λ·f', borrow: ['frequentie', 'erb'] },
 ];
 
 /** @deprecated de vaardigheden; weg zodra reeks en SDK met onderwerpen werken */
@@ -117,25 +117,44 @@ export function categoryOf(skill: string): CategoryId {
 /** De eigen formules van een onderwerp: die van zijn vaardigheden, in lijstvolgorde. */
 const own = (c: CategoryId) => FORMULAS.filter((x) => x.group !== 'drijven' && categoryOf(x.group) === c).map((x) => x.id);
 
-/** De zichtbare formules bij deze onderwerpen: per onderwerp (in vaste volgorde) de eigen, dan de geleende, elk één keer. */
-export function formulasFor(cats: readonly string[]): string[] {
+/**
+ * De zichtbare formules bij deze onderwerpen: per onderwerp (in vaste volgorde) de eigen, dan de geleende,
+ * en tot slot `extra` (de boot: de Archimedeskracht). Elke formule één keer.
+ */
+export function formulasFor(cats: readonly string[], extra: readonly string[] = []): string[] {
   const out = new Set<string>();
   for (const c of CATEGORIES) {
     if (!cats.includes(c.id)) continue;
     for (const id of [...own(c.id), ...c.borrow]) out.add(id);
   }
+  for (const id of extra) out.add(id);
   return [...out];
 }
 
-/** De formulelijst: een kop per gekozen onderwerp, en elke formule onder het eerste onderwerp dat ze toont. */
-export function listFor(cats: readonly string[]): { category: Category; formulas: Formula[] }[] {
+export interface ListGroup { id: string; label: string; formulas: Formula[] }
+
+const GROUP_LABEL: Record<string, string> = { drijven: 'Drijven' };
+
+/**
+ * De formulelijst: een kop per gekozen onderwerp, elke formule onder het eerste onderwerp dat ze toont.
+ * Extra formules die nog niet getoond zijn, komen onder de kop van hun eigen groep.
+ */
+export function listFor(cats: readonly string[], extra: readonly string[] = []): ListGroup[] {
   const shown = new Set<string>();
-  const out: { category: Category; formulas: Formula[] }[] = [];
+  const out: ListGroup[] = [];
   for (const c of CATEGORIES) {
     if (!cats.includes(c.id)) continue;
     const ids = formulasFor([c.id]).filter((id) => !shown.has(id));
     for (const id of ids) shown.add(id);
-    out.push({ category: c, formulas: ids.map(formula) });
+    out.push({ id: c.id, label: c.label, formulas: ids.map(formula) });
+  }
+  for (const id of extra) {
+    if (shown.has(id)) continue;
+    shown.add(id);
+    const f = formula(id);
+    let g = out.find((x) => x.id === f.group);
+    if (!g) out.push((g = { id: f.group, label: GROUP_LABEL[f.group] ?? SKILL_BY_ID.get(f.group as SkillId)?.label ?? f.group, formulas: [] }));
+    g.formulas.push(f);
   }
   return out;
 }
