@@ -70,6 +70,8 @@ button { font: inherit; color: inherit; }
   background: var(--deep); color: #fff; border-radius: 999px; padding: 0.15rem 0.5rem;
 }
 .count { margin-left: auto; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+/* Overslaan (enkel bij het voorbeeld): rechts op de lijn van de titel, klein (op touch toch 44px, zie onder). */
+.skip { margin-left: auto; flex: none; min-height: 2rem; padding: 0 0.75rem; font-size: 0.8rem; }
 .problem-text { margin: 0.35rem 0 0.55rem; line-height: 1.4; font-size: 0.98rem; }
 .givens { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chip {

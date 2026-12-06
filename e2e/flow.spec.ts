@@ -151,3 +151,63 @@ test('voorbeeld: de schermlezer hoort de stap en de tip', async ({ page }) => {
   await expect(page.locator('#live')).toContainText('Archimedeskracht');
   await expect(page.locator('#live')).toContainText('Sleep Zwaartekracht op het gat');
 });
+
+test('voorbeeld: Overslaan gaat meteen naar de reeks, en het voorbeeld komt niet terug', async ({ page }) => {
+  await installMockSdk(page, { mode: 'learner', saved: { guideDone: false, again: [] } });
+  await page.goto('/');
+  await choose(page, 'golven');
+  await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
+  const skip = page.locator('#problem .skip');
+  await expect(skip).toHaveText('Overslaan');
+  await expect(skip).toHaveAccessibleName('Voorbeeld overslaan');
+  await skip.click();
+  await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 6');
+  await expect(page.locator('.problem .pill')).toHaveCount(0);
+  await expect(page.locator('#problem .skip')).toHaveCount(0);
+  // De knop is weg: de focus staat op het vraagstuk.
+  await expect(page.locator('#problem h1')).toBeFocused();
+  expect(await page.locator('#list .theme').allTextContents()).toEqual(['Golven']);
+  // Bewaard: de volgende keer geen voorbeeld. Geen bewijs voor het voorbeeld.
+  expect((await callsOf(page, 'storage.set')).at(-1)![1]).toMatchObject({ guideDone: true });
+  expect(await callsOf(page, 'answer')).toHaveLength(0);
+  // De reeks loopt gewoon verder.
+  await followTips(page);
+  await page.locator('#next').click();
+  await expect(page.locator('#count')).toHaveText('Vraagstuk 2 van 6');
+});
+
+test('voorbeeld: na het oplossen geen Overslaan meer, enkel Volgende', async ({ page }) => {
+  await page.goto('/');
+  await choose(page, 'kracht-beweging');
+  await expect(page.locator('#problem .skip')).toBeVisible();
+  await followTips(page, { click: false });
+  await expect(page.locator('#feedback')).toContainText('Juist:');
+  await expect(page.locator('#problem .skip')).toHaveCount(0);
+  await expect(page.locator('#next')).toBeVisible();
+});
+
+for (const [w, hgt] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 670]] as const) {
+  test(`voorbeeld met Overslaan past in ${w}×${hgt}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: hgt });
+    await page.goto('/');
+    await choose(page, 'kracht-beweging');
+    await expect(page.locator('#problem .skip')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight + 1)).toBe(true);
+    const head = (await page.locator('#problem .problem-head').boundingBox())!;
+    for (const sel of ['#problem', '#problem .skip', '#sheet', '#tip', '#compute']) {
+      const b = (await page.locator(sel).boundingBox())!;
+      expect(b.x, sel).toBeGreaterThanOrEqual(0);
+      expect(b.y, sel).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width, sel).toBeLessThanOrEqual(w + 0.5);
+      expect(b.y + b.height, sel).toBeLessThanOrEqual(hgt + 0.5);
+    }
+    // Overslaan staat rechts op de lijn van de titel, binnen het paneel.
+    const s = (await page.locator('#problem .skip').boundingBox())!;
+    const panel = (await page.locator('#problem').boundingBox())!;
+    expect(Math.abs(s.y + s.height / 2 - (head.y + head.height / 2))).toBeLessThanOrEqual(2);
+    expect(s.y).toBeGreaterThanOrEqual(panel.y + 2);
+    expect(s.x + s.width).toBeGreaterThan(head.x + head.width - 4);
+    await page.screenshot({ path: `test-results/shots/overslaan-${w}x${hgt}.png` });
+  });
+}

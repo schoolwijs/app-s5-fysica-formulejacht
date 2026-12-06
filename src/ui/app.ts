@@ -43,8 +43,16 @@ function renderList(list: HTMLElement, shelf: Shelf) {
   list.scrollLeft = 0;
 }
 
-/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld". */
-export interface Head { count?: string; pill?: string }
+/** Wat bovenaan het vraagstuk staat: "Vraagstuk n van N", of de pill "Voorbeeld" (met `skip`: de knop Overslaan). */
+export interface Head { count?: string; pill?: string; skip?: () => void }
+
+/** Het vraagstuk is weg of vervangen: de focus gaat naar de titel van het nieuwe, zodat een schermlezer verder kan. */
+const focusProblem = () => (document.querySelector('#problem h1') as HTMLElement | null)?.focus();
+
+/** Haalt de knop Overslaan weg (het voorbeeld is opgelost: Volgende doet hetzelfde). */
+export function hideSkip() {
+  document.querySelector('#problem .skip')?.remove();
+}
 
 function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
   const t = d.t;
@@ -55,6 +63,17 @@ function renderProblem(el: HTMLElement, d: Drawn, top: Head) {
   title.tabIndex = -1; // focus na het keuzescherm
   const head = h('div', 'problem-head', title, count);
   if (top.pill) head.insertBefore(h('span', 'badge pill', top.pill), count);
+  if (top.skip) {
+    const go = top.skip;
+    const skip = h('button', 'tool skip', UI.skip) as HTMLButtonElement;
+    skip.type = 'button';
+    skip.setAttribute('aria-label', UI.skipLabel);
+    skip.addEventListener('click', () => {
+      go();
+      focusProblem();
+    });
+    head.append(skip);
+  }
   const text = h('p', 'problem-text', d.text);
   text.onclick = () => text.classList.toggle('open');
   const givens = h('div', 'givens');
@@ -131,8 +150,7 @@ export function showChoose(onStart: (cats: CategoryId[]) => void) {
     el.hidden = true;
     app.hidden = false;
     onStart(CATEGORIES.filter((c) => picked.has(c.id)).map((c) => c.id));
-    // De knop is weg: de focus gaat naar het eerste vraagstuk, zodat een schermlezer meteen verder kan.
-    (document.querySelector('#problem h1') as HTMLElement | null)?.focus();
+    focusProblem(); // de knop is weg
   });
   el.replaceChildren(h('div', 'choose-card', title, question, grid, h('div', 'choose-foot', note, start)));
   update();

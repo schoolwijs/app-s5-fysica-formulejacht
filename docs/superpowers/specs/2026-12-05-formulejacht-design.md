@@ -253,6 +253,8 @@ waarheidsfunctie per sjabloon. Zo werkt hij ook als de leerling een andere, juis
   - Het wordt ook bewaard voor de volgende keer.
 - **Eerste keer ooit** (vlag in storage, niet in `classroom`): de boot als uitgewerkt voorbeeld.
   - De tips verschijnen vanzelf na elke stap.
+  - Rechts bovenaan staat "Overslaan": meteen naar de reeks, en het voorbeeld komt niet meer terug. Na het oplossen
+    verdwijnt de knop (dan staat Volgende er).
   - Het telt niet mee in de reeks en stuurt geen `evidence.answer`.
 
 ### Schoolwijs-koppeling

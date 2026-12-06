@@ -178,6 +178,8 @@ export const UI = {
   negTitle: 'Sleep naar de andere kant: beide kanten maal −1',
   cardLabel: (name: string) => `${name}. Kies om op het blad te zetten.`,
   example: 'Voorbeeld',
+  skip: 'Overslaan',
+  skipLabel: 'Voorbeeld overslaan',
   count: (n: number, total: number) => `Vraagstuk ${n} van ${total}`,
   nextLast: 'Bekijk je resultaat',
   end: (x: number, total: number) => `Klaar! ${x} van de ${total} zonder hulp.`,

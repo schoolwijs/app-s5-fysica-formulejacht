@@ -13,7 +13,7 @@ import { planSeries, type QueueItem, requeue } from './game/series';
 import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
 import { connect, type Saved } from './sw';
 import { UI } from './texts';
-import { type Shelf, setNextLabel, showChoose, showEnd, showProblem } from './ui/app';
+import { hideSkip, type Shelf, setNextLabel, showChoose, showEnd, showProblem } from './ui/app';
 import type { SheetView } from './ui/sheet';
 
 const isSkill = (x: string): x is SkillId => SKILLS.some((t) => t.id === x);
@@ -70,6 +70,13 @@ async function main() {
     sw.ready();
   };
 
+  /** Het voorbeeld is gedaan (opgelost of overgeslagen): de volgende keer niet meer. */
+  function guideDone() {
+    if (saved.guideDone) return;
+    saved.guideDone = true;
+    sw.save(saved);
+  }
+
   function guide() {
     const d = drawProblem(GUIDE, rnd);
     let view: SheetView | null = null;
@@ -80,15 +87,20 @@ async function main() {
         onChange: autoTip,
         onComputed(_r, verdict) {
           if (verdict !== 'ok') return autoTip();
-          if (!saved.guideDone) {
-            saved.guideDone = true;
-            sw.save(saved);
-          }
+          guideDone();
+          hideSkip();
           armNext(() => problem());
         },
       },
       BOOT_SHELF,
-      { pill: UI.example },
+      {
+        pill: UI.example,
+        skip() {
+          onNext = null;
+          guideDone();
+          problem();
+        },
+      },
     );
     setNextLabel(false);
     autoTip();
