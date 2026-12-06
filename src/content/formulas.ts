@@ -4,8 +4,6 @@
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
 export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
-/** @deprecated oude naam van SkillId */
-export type Theme = SkillId;
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
 export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
@@ -41,9 +39,6 @@ export const CATEGORIES: Category[] = [
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu'] },
   { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, v\u00a0=\u00a0λ·f', borrow: ['frequentie', 'erb'] },
 ];
-
-/** @deprecated de vaardigheden; weg zodra reeks en SDK met onderwerpen werken */
-export const THEMES = SKILLS.filter((x) => x.code) as (Skill & { code: string })[];
 
 export interface Formula {
   id: string;

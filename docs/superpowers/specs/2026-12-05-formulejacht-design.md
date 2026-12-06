@@ -49,7 +49,7 @@ https://www.schoolwijs.be/llms.txt.
   - vierkantsvergelijkingen in de onbekende
   - grafieken, vectortekeningen, hoeken
   - niet-SI-gegevens
-  - andere thema's dan mechanica
+  - andere onderwerpen dan de zes (bv. optica, warmteleer, elektrische schakelingen)
 - **Anti-doelen (het mislukt ook als het technisch werkt):**
   - Het voelt als een quiz met goed/fout-knoppen.
   - Het slepen hapert op touch.

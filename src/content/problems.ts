@@ -3,13 +3,13 @@
 // Daarmee herkent de Tip of een regel op het blad klopt, en zoekt hij zelf de kortste weg.
 
 import type { Values } from '../engine/evaluate';
-import { type Theme, categoryOf, formulasFor } from './formulas';
+import { categoryOf, formulasFor, type SkillId } from './formulas';
 
 export interface GivenSpec { sym: string; label: string; min: number; max: number; step: number } // min === max: vast
 export interface Trap { formula: string; hole?: string; why: string }
 export interface Template {
   id: string;
-  theme: Theme | 'drijven';
+  theme: SkillId | 'drijven'; // de vaardigheid (bewijs); de boot heeft er geen
   level: 1 | 2 | 3 | 4;
   title: string;
   text: string; // met {sym} voor elk gegeven
