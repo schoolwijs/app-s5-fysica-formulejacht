@@ -5,14 +5,19 @@ import { type Template, TEMPLATES } from '../content/problems';
 
 export interface QueueItem { id: string; again: boolean }
 
-/** De vaardigheid op elke plaats: de onderwerpen om beurten, en binnen een onderwerp de vaardigheden om beurten. */
-function slots(cats: readonly CategoryId[], count: number): SkillId[] {
-  const turns = new Map<CategoryId, number>();
+/**
+ * De vaardigheid op elke plaats: de onderwerpen om beurten, en binnen een onderwerp de vaardigheden om beurten.
+ * Beide beginnen op een willekeurige plaats: anders zit een onderwerp altijd op hetzelfde niveau, en komen bij
+ * een korte reeks dezelfde onderwerpen en vaardigheden (bv. altijd beweging, nooit krachten) aan bod.
+ */
+function slots(cats: readonly CategoryId[], count: number, rnd: () => number): SkillId[] {
+  const first = Math.floor(rnd() * cats.length);
+  const turns = new Map<CategoryId, number>(cats.map((c) => [c, Math.floor(rnd() * 3)]));
   const out: SkillId[] = [];
   for (let i = 0; i < count; i++) {
-    const c = cats[i % cats.length];
+    const c = cats[(first + i) % cats.length];
     const skills = SKILLS.filter((s) => s.category === c);
-    const k = turns.get(c) ?? 0;
+    const k = turns.get(c)!;
     turns.set(c, k + 1);
     out.push(skills[k % skills.length].id);
   }
@@ -27,7 +32,7 @@ function slots(cats: readonly CategoryId[], count: number): SkillId[] {
 export function planSeries(cats: readonly CategoryId[], count: number, stored: string[], rnd: () => number): QueueItem[] {
   const pool = TEMPLATES.filter((t) => t.theme !== 'drijven' && cats.includes(categoryOf(t.theme)));
   if (!pool.length || !cats.length) return [];
-  const themes = slots(cats, count);
+  const themes = slots(cats, count, rnd);
   const maxLevel = Math.max(...pool.map((t) => t.level));
   const used = new Set<string>();
   const out: Template[] = [];
