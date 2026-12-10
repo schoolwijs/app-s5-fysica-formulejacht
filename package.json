@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "vite build",
-    "check": "vite build && node scripts/check-dist.mjs",
+    "build": "vite build && node scripts/check-dist.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
