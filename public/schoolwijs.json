@@ -35,5 +35,6 @@
         { "value": "elektromagnetisme", "label": "Elektromagnetisme" }, { "value": "golven", "label": "Golven" }],
       "default": ["kracht-beweging", "gravitatie", "energie", "coulomb", "elektromagnetisme", "golven"] },
     "count": { "type": "integer", "label": "Aantal vraagstukken", "min": 4, "max": 12, "default": 6 }
-  }
+  },
+  "source": { "repo": "https://github.com/schoolwijs/app-s5-fysica-formulejacht" }
 }
