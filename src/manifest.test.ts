@@ -15,13 +15,12 @@ describe('schoolwijs.json', () => {
     for (const c of CATEGORIES) expect(manifest.summary.toLowerCase()).toContain(c.label.toLowerCase());
   });
 
-  it('de vaardigheden zijn precies die van de app, zonder doelen; enkel de eindtermen hebben een code', () => {
+  it('de vaardigheden zijn precies die van de app, met hun doelen; de code staat niet in het label', () => {
     expect(Object.keys(manifest.skills)).toEqual(SKILLS.map((t) => t.id));
     const skills = manifest.skills as Record<string, { label: string; goals: unknown[] }>;
     for (const sk of SKILLS) {
-      expect(skills[sk.id].goals).toEqual([]);
-      if (sk.code) expect(skills[sk.id].label, sk.id).toContain(`(${sk.code})`);
-      else expect(skills[sk.id].label, sk.id).not.toMatch(/\d\d\.\d\d/);
+      expect(skills[sk.id].goals, sk.id).toEqual(sk.goals);
+      expect(skills[sk.id].label, sk.id).not.toMatch(/\d\d\.\d\d/);
     }
   });
 
