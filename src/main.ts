@@ -13,7 +13,7 @@ import { planSeries, type QueueItem, requeue } from './game/series';
 import { outcome, type ProblemRecord, type Progress, updateAgain } from './game/session';
 import { connect, type Saved } from './sw';
 import { UI } from './texts';
-import { hideSkip, type Shelf, setNextLabel, showChoose, showEnd, showProblem } from './ui/app';
+import { hideSkip, type Shelf, setNextLabel, setVersion, showChoose, showEnd, showProblem } from './ui/app';
 import type { SheetView } from './ui/sheet';
 
 const isSkill = (x: string): x is SkillId => SKILLS.some((t) => t.id === x);
@@ -35,6 +35,7 @@ function knownTemplate(id: string | undefined): Template | null {
 
 async function main() {
   const sw = await connect();
+  setVersion(sw.version);
   const saved: Saved = await sw.load();
   const p = sw.params;
   const rnd = mulberry32(p.seed ?? Date.now() >>> 0);

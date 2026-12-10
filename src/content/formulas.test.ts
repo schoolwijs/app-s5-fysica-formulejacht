@@ -27,18 +27,18 @@ describe('formules en symbolen', () => {
     expect(() => formula('bestaat-niet')).toThrow();
   });
 
-  it('6 onderwerpen en 8 vaardigheden; enkel de bestaande vaardigheden hebben een eindtermcode', () => {
+  it('6 onderwerpen en 8 vaardigheden, elk met zijn doelen uit de eindtermen', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
     expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Golven']);
-    expect(SKILLS.map((s) => [s.id, s.category, s.code ?? null])).toEqual([
-      ['beweging', 'kracht-beweging', '11.01.07'],
-      ['krachten', 'kracht-beweging', '11.01.06'],
-      ['cirkelbeweging', 'kracht-beweging', '11.01.08'],
-      ['gravitatie', 'gravitatie', '11.01.13'],
-      ['energie', 'energie', '11.01.03'],
-      ['coulomb', 'coulomb', null],
-      ['elektromagnetisme', 'elektromagnetisme', null],
-      ['golven', 'golven', null],
+    expect(SKILLS.map((s) => [s.id, s.category, s.goals])).toEqual([
+      ['beweging', 'kracht-beweging', ['so3:11-01-07']],
+      ['krachten', 'kracht-beweging', ['so3:11-01-06']],
+      ['cirkelbeweging', 'kracht-beweging', ['so3:11-01-08']],
+      ['gravitatie', 'gravitatie', ['so3:11-01-13']],
+      ['energie', 'energie', ['so3:11-01-03']],
+      ['coulomb', 'coulomb', ['so3:11-01-09']],
+      ['elektromagnetisme', 'elektromagnetisme', ['so3:11-01-11', 'so3:11-01-12']],
+      ['golven', 'golven', ['so3:11-01-17']],
     ]);
     for (const c of CATEGORIES) expect(c.about.length, c.id).toBeGreaterThan(0);
     expect(categoryOf('cirkelbeweging')).toBe('kracht-beweging');

@@ -8,18 +8,19 @@ export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'gravitatie' 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
 export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
 
-export interface Skill { id: SkillId; label: string; category: CategoryId; code?: string }
+export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
-// Enkel de vaardigheden uit de eindtermen krijgen een code: llms.txt zegt "verzin geen codes".
+// De doelen komen uit de doelencatalogus van Schoolwijs (https://www.schoolwijs.be/doelen/llms.txt):
+// de specifieke eindtermen uitgebreide fysica van de 3de graad.
 export const SKILLS: Skill[] = [
-  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', code: '11.01.07' },
-  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', code: '11.01.06' },
-  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', code: '11.01.08' },
-  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', code: '11.01.13' },
-  { id: 'energie', label: 'Energie', category: 'energie', code: '11.01.03' },
-  { id: 'coulomb', label: 'Coulomb', category: 'coulomb' },
-  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme' },
-  { id: 'golven', label: 'Golven', category: 'golven' },
+  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: ['so3:11-01-07'] },
+  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: ['so3:11-01-06'] },
+  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: ['so3:11-01-08'] },
+  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: ['so3:11-01-13'] },
+  { id: 'energie', label: 'Energie', category: 'energie', goals: ['so3:11-01-03'] },
+  { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: ['so3:11-01-09'] },
+  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12'] },
+  { id: 'golven', label: 'Golven', category: 'golven', goals: ['so3:11-01-17'] },
 ];
 
 export interface Category {

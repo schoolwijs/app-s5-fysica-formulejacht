@@ -179,6 +179,7 @@ export const UI = {
   cardLabel: (name: string) => `${name}. Kies om op het blad te zetten.`,
   example: 'Voorbeeld',
   count: (n: number, total: number) => `Vraagstuk ${n} van ${total}`,
+  version: (v: string) => `Versie ${v}`,
   nextLast: 'Bekijk je resultaat',
   end: (x: number, total: number) => `Klaar! ${x} van de ${total} zonder hulp.`,
   chooseTitle: 'Formulejacht',

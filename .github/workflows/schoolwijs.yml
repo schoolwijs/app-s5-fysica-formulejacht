@@ -1,18 +1,9 @@
-name: Schoolwijs-zip
-
+# Schoolwijs: controleert de app bij elke push, en maakt een release bij elke push naar main.
+# De workflow zelf staat in schoolwijs/.github. Zie "De app staat op GitHub" in https://www.schoolwijs.be/llms.txt.
+name: Schoolwijs
 on: push
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm run check
-      - uses: actions/upload-artifact@v7
-        with:
-          name: formulejacht-fysica
-          path: dist
+  app:
+    uses: schoolwijs/.github/.github/workflows/app-release.yml@main
+    permissions:
+      contents: write

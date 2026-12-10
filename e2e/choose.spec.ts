@@ -18,6 +18,7 @@ test('vrij oefenen: niets staat aan, Start pas na een keuze, de keuze wordt niet
   await expect(page.locator('main.app')).toBeHidden();
   await expect(page.locator('#choose h1')).toHaveText('Formulejacht');
   await expect(page.locator('#choose')).toContainText('Wat wil je oefenen?');
+  await expect(page.locator('#choose .version')).toHaveText('Versie v12');
   // Niets staat aan: de leerling moet zelf kiezen.
   for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'false');
   await expect(tile(page, 'kracht-beweging')).toContainText('ERB, EVRB');
@@ -138,6 +139,8 @@ for (const id of ['twee-ladingen', 'platen', 'massaspectrometer', 'inductie', 't
 for (const [w, h] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 670]] as const) {
   test(`keuzescherm past in ${w}×${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
+    // Binnen Schoolwijs, want daar staat ook de versie op het scherm.
+    await installMockSdk(page, { mode: 'learner', saved: { guideDone: true, again: [] } });
     await page.goto('/');
     await expect(page.locator('#choose')).toBeVisible();
     await page.waitForTimeout(400); // de kaart is ingeschoven
@@ -154,7 +157,7 @@ for (const [w, h] of [[1920, 870], [1366, 550], [1024, 610], [768, 870], [390, 6
     );
     expect(overflow).toEqual([]);
     expect(await noPageScroll(page)).toBe(true);
-    for (const sel of ['#choose h1', '#choose .cat-grid', '#choose .start']) {
+    for (const sel of ['#choose h1', '#choose .cat-grid', '#choose .start', '#choose .version']) {
       const b = (await page.locator(sel).boundingBox())!;
       expect(b.x, sel).toBeGreaterThanOrEqual(0);
       expect(b.y, sel).toBeGreaterThanOrEqual(0);

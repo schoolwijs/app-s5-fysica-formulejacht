@@ -15,6 +15,9 @@ const errors = (page: Page) => {
 test('standalone: kiezen, het voorbeeld met automatische tips, dan de reeks', async ({ page }) => {
   const errs = errors(page);
   await page.goto('/');
+  // Zonder Schoolwijs is er geen versie.
+  await expect(page.locator('#choose')).toBeVisible();
+  await expect(page.locator('.version')).toHaveCount(0);
   await choose(page, 'kracht-beweging');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
   await expect(page.locator('#feedback')).toContainText('Zet Archimedeskracht op het blad.');
@@ -42,6 +45,8 @@ test('reeks met de SDK: een opdracht over Kracht en beweging', async ({ page }) 
     await page.locator('#next').click();
   }
   await expect(page.locator('#end')).toContainText('Klaar! 0 van de 4 zonder hulp.');
+  // Een opdracht slaat het keuzescherm over: de versie staat op het eindscherm.
+  await expect(page.locator('#end .version')).toHaveText('Versie v12');
   await expect(page.locator('#sheet')).toBeHidden();
   await expect.poll(() => callsOf(page, 'complete')).toEqual([[{ score: 0, max: 4 }]]);
   const answers = (await callsOf(page, 'answer')).map((c) => c[0] as { skills: string[]; correct: boolean; hints: number });

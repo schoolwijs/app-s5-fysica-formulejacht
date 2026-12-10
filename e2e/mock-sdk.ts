@@ -8,6 +8,8 @@ export interface MockOpts {
   fail?: boolean;
   /** Een opdracht van de leerkracht (anders null: vrij oefenen). */
   assignment?: unknown;
+  /** De versie in context.app (standaard v12). */
+  version?: string;
 }
 
 export type Call = [string, ...unknown[]];
@@ -22,7 +24,10 @@ export async function installMockSdk(page: Page, opts: MockOpts) {
     const store = new Map<string, unknown>();
     if (o.saved !== undefined) store.set('formulejacht.v1', o.saved);
     const session = {
-      context: { mode: o.mode, settings: o.settings ?? {}, assignment: o.assignment ?? null },
+      context: {
+        mode: o.mode, settings: o.settings ?? {}, assignment: o.assignment ?? null,
+        app: { id: 'formulejacht-fysica', version: o.version ?? 'v12', title: 'Formulejacht: fysica' },
+      },
       ready: () => rec('ready'),
       progress: (done: number, total: number) => rec('progress', done, total),
       evidence: {

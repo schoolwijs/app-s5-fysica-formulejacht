@@ -11,8 +11,16 @@ import { type SheetHooks, SheetView } from './sheet';
 
 let current: SheetView | null = null;
 let wired = false;
+/** De versie van de app, klein in een hoek van het keuzescherm en het eindscherm; null: geen versie. */
+let version: string | null = null;
 
 const $ = (id: string) => document.getElementById(id)!;
+
+export function setVersion(v: string | null) {
+  version = v;
+}
+
+const versionLine = (): HTMLElement[] => (version ? [h('p', 'version', UI.version(version))] : []);
 
 /** Welke formules in de lijst staan: die van de onderwerpen, plus `extra` (de boot: de Archimedeskracht). */
 export interface Shelf { cats: readonly CategoryId[]; extra?: readonly string[] }
@@ -156,7 +164,7 @@ export function showChoose(onStart: (cats: CategoryId[]) => void) {
     onStart(CATEGORIES.filter((c) => picked.has(c.id)).map((c) => c.id));
     focusProblem(); // de knop is weg
   });
-  el.replaceChildren(h('div', 'choose-card', title, question, grid, h('div', 'choose-foot', note, start)));
+  el.replaceChildren(h('div', 'choose-card', title, question, grid, h('div', 'choose-foot', note, start), ...versionLine()));
   update();
   app.hidden = true;
   el.hidden = false;
@@ -178,7 +186,7 @@ export function showEnd(x: number, total: number) {
   const end = $('end');
   const title = h('h1', '', UI.end(x, total));
   title.tabIndex = -1;
-  end.replaceChildren(h('div', 'end-card', h('div', 'end-icon', '🏁'), title));
+  end.replaceChildren(h('div', 'end-card', h('div', 'end-icon', '🏁'), title, ...versionLine()));
   end.hidden = false;
   title.focus();
 }
