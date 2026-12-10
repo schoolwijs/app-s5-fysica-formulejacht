@@ -539,6 +539,9 @@ html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { an
 .start { min-width: 8rem; }
 .start[aria-disabled='true'] { opacity: 0.45; cursor: default; }
 
+/* De versie van de app: klein en grijs, rechtsonder op het keuzescherm en het eindscherm. */
+.version { margin: 0.75rem 0 -0.5rem; text-align: right; font-size: 0.75rem; color: var(--muted); }
+
 @media (max-width: 799px) {
   .choose { padding: 0.5rem; }
   .choose-card { padding: 1rem 0.9rem; }

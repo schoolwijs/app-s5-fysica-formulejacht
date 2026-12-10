@@ -15,6 +15,8 @@ export interface Sw {
   categories: CategoryId[];
   count: number;
   params: { t?: string; seed?: number; gids?: boolean }; // enkel ingevuld in standalone en preview
+  /** De versie van de app; null zonder Schoolwijs. */
+  version: string | null;
   ready(): void;
   progress(done: number, total: number): void;
   answer(a: AnswerInput): void;
@@ -29,7 +31,7 @@ const ALL: CategoryId[] = CATEGORIES.map((c) => c.id);
 const DEFAULT_SAVED = (): Saved => ({ guideDone: false, again: [] });
 
 interface Session {
-  context: { mode: Sw['mode']; settings: Record<string, unknown>; assignment?: unknown };
+  context: { mode: Sw['mode']; settings: Record<string, unknown>; assignment?: unknown; app?: { version?: unknown } };
   ready(): void;
   progress(done: number, total: number): void;
   evidence: {
@@ -81,6 +83,7 @@ function standalone(search: string): Sw {
     categories: ALL,
     count: 6,
     params: paramsFrom(search),
+    version: null,
     ready() {},
     progress() {},
     answer() {},
@@ -134,6 +137,7 @@ export async function connect(win?: Window & { Schoolwijs?: unknown }): Promise<
     categories: categoriesFrom(settings.themes),
     count: countFrom(settings.count),
     params: mode === 'standalone' || mode === 'preview' ? paramsFrom(search) : {},
+    version: mode !== 'standalone' && typeof s.context?.app?.version === 'string' ? s.context.app.version : null,
     ready: () => fire(() => s.ready()),
     progress: (done, total) => fire(() => s.progress(done, total)),
     answer: (a) => send(() => s.evidence.answer(a)),

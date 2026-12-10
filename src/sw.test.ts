@@ -12,11 +12,12 @@ function fakeWin(opts: {
   fail?: { get?: boolean; answer?: boolean; set?: boolean };
   slowAnswer?: boolean;
   assignment?: unknown;
+  app?: unknown;
 }) {
   const calls: Call[] = [];
   const pending: (() => void)[] = [];
   const session = {
-    context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: opts.assignment ?? null },
+    context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: opts.assignment ?? null, app: opts.app },
     ready: () => calls.push(['ready']),
     progress: (d: number, t: number) => calls.push(['progress', d, t]),
     evidence: {
@@ -59,6 +60,12 @@ describe('SDK-koppeling', () => {
     sw.answer({ item: 'x', skills: [], correct: true, hints: 0, response: '', expected: '', ms: 0 });
     sw.milestone('eerste-oplossing');
     await sw.complete(1, 6);
+  });
+
+  it('geeft de versie van de app enkel binnen Schoolwijs door', async () => {
+    expect((await connect({ location: { search: '' } } as unknown as Window)).version).toBeNull();
+    expect((await connect(fakeWin({ app: { id: 'formulejacht-fysica', version: 'v12', title: 'Formulejacht: fysica' } }).win)).version).toBe('v12');
+    expect((await connect(fakeWin({}).win)).version).toBeNull();
   });
 
   it('met Schoolwijs: instellingen gefilterd en geknipt; answer en milestone gaan door; complete wacht op lopende sends', async () => {
