@@ -29,3 +29,7 @@ Staat deze repository bij Beheer, "Vertrouwde bronnen", dan staat een nieuwe rel
 ## Ontwerp
 
 Het ontwerp staat in [`docs/superpowers/specs/2026-12-05-formulejacht-design.md`](docs/superpowers/specs/2026-12-05-formulejacht-design.md), het plan in [`docs/superpowers/plans/2026-12-05-formulejacht-fase-b.md`](docs/superpowers/plans/2026-12-05-formulejacht-fase-b.md).
+
+## Licentie
+
+Je mag de app delen en aanpassen, als je de maker vermeldt en er geen geld mee verdient: [CC BY-NC 4.0](LICENSE).
