@@ -17,6 +17,8 @@
     "statica": { "label": "Statica: krachtmoment, hefboom en archimedeskracht", "goals": ["so3:11-01-05", "so3:doorstroom-06-36"] },
     "gravitatie": { "label": "Gravitatie: kracht en veld", "goals": ["so3:11-01-13", "so3:doorstroom-06-36"] },
     "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03", "so3:doorstroom-06-36"] },
+    "gassen": { "label": "Gassen: ideale gaswet, algemene gaswet en druk", "goals": ["so3:11-01-01", "so3:doorstroom-06-36"] },
+    "warmte": { "label": "Warmte: opwarmen, faseovergang en warmtebalans", "goals": ["so3:11-01-02", "so3:doorstroom-06-36"] },
     "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09", "so3:doorstroom-06-36"] },
     "kringen": { "label": "Elektrische kringen: wet van Ohm, serie en parallel, vermogen", "goals": ["so3:11-01-10", "so3:doorstroom-06-36"] },
     "elektromagnetisme": { "label": "Elektromagnetisme: lorentzkracht, magneetveld en inductie", "goals": ["so3:11-01-11", "so3:11-01-12", "so3:doorstroom-06-36"] },
@@ -34,9 +36,9 @@
     "themes": { "type": "multi", "label": "Welke onderwerpen?", "minItems": 1,
       "options": [
         { "value": "kracht-beweging", "label": "Kracht en beweging" }, { "value": "gravitatie", "label": "Gravitatie" },
-        { "value": "energie", "label": "Energie" }, { "value": "coulomb", "label": "Coulomb" }, { "value": "kringen", "label": "Elektrische kringen" },
+        { "value": "energie", "label": "Energie" }, { "value": "warmte", "label": "Warmte en gassen" }, { "value": "coulomb", "label": "Coulomb" }, { "value": "kringen", "label": "Elektrische kringen" },
         { "value": "elektromagnetisme", "label": "Elektromagnetisme" }, { "value": "golven", "label": "Trillingen en golven" }],
-      "default": ["kracht-beweging", "gravitatie", "energie", "coulomb", "kringen", "elektromagnetisme", "golven"] },
+      "default": ["kracht-beweging", "gravitatie", "energie", "warmte", "coulomb", "kringen", "elektromagnetisme", "golven"] },
     "count": { "type": "integer", "label": "Aantal vraagstukken", "min": 4, "max": 12, "default": 6 }
   },
   "source": { "repo": "https://github.com/schoolwijs/app-s5-fysica-formulejacht" }

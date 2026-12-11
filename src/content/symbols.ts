@@ -25,6 +25,8 @@ const VOLT: Dim = [1, 2, -3, -1, 0, 0]; // V = J/C
 const TESLA: Dim = [1, 0, -2, -1, 0, 0]; // T = N/(A·m)
 const WEBER: Dim = [1, 2, -2, -1, 0, 0]; // Wb = T·m²
 const OHM: Dim = [1, 2, -3, -2, 0, 0]; // Ω = V/A
+const KELVIN: Dim = [0, 0, 0, 0, 1, 0];
+const SPEC_HEAT: Dim = [0, 2, -2, 0, -1, 0]; // J/(kg·K)
 
 const force = (sub: string, label: string): SymbolInfo => ({ base: 'F', sub, label, unit: 'N', dim: N });
 const energy = (sub: string, label: string): SymbolInfo => ({ base: 'E', sub, label, unit: 'J', dim: J });
@@ -77,6 +79,31 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   Eveld: { base: 'E', label: 'elektrische veldsterkte', unit: 'N/C', dim: [1, 1, -3, -1, 0, 0] },
   U: { base: 'U', label: 'spanning', unit: 'V', dim: VOLT },
   d: { base: 'd', label: 'afstand tussen de platen', unit: 'm', dim: LEN },
+  // Gassen. T staat ook voor de periode, R voor een weerstand, M voor een massa: intern andere grootheden.
+  p: { base: 'p', label: 'druk', unit: 'Pa', dim: [1, -1, -2, 0, 0, 0] },
+  n: { base: 'n', label: 'stofhoeveelheid', unit: 'mol', dim: [0, 0, 0, 0, 0, 1] },
+  Rgas: { base: 'R', label: 'gasconstante', unit: 'J/(mol·K)', dim: [1, 2, -2, 0, -1, -1] },
+  Tk: { base: 'T', label: 'temperatuur', unit: 'K', dim: KELVIN },
+  Mmol: { base: 'M', label: 'molaire massa', unit: 'kg/mol', dim: [1, 0, 0, 0, 0, -1] },
+  p_1: { base: 'p', sub: '1', label: 'begindruk', unit: 'Pa', dim: [1, -1, -2, 0, 0, 0] },
+  p_2: { base: 'p', sub: '2', label: 'einddruk', unit: 'Pa', dim: [1, -1, -2, 0, 0, 0] },
+  V_1: { base: 'V', sub: '1', label: 'beginvolume', unit: 'm³', dim: [0, 3, 0, 0, 0, 0] },
+  V_2: { base: 'V', sub: '2', label: 'eindvolume', unit: 'm³', dim: [0, 3, 0, 0, 0, 0] },
+  T_1: { base: 'T', sub: '1', label: 'begintemperatuur', unit: 'K', dim: KELVIN },
+  T_2: { base: 'T', sub: '2', label: 'eindtemperatuur', unit: 'K', dim: KELVIN },
+  // Warmte: temperaturen in °C heten θ, zoals in het formularium. Q staat ook voor een lading.
+  Qw: { base: 'Q', label: 'warmte', unit: 'J', dim: J },
+  cw: { base: 'c', label: 'soortelijke warmtecapaciteit', unit: 'J/(kg·K)', dim: SPEC_HEAT },
+  DT: { base: 'ΔT', label: 'temperatuursverandering', unit: 'K', dim: KELVIN },
+  L: { base: 'L', label: 'smelt- of verdampingswarmte', unit: 'J/kg', dim: [0, 2, -2, 0, 0, 0] },
+  th_b: { base: 'θ', sub: 'b', label: 'begintemperatuur', unit: '°C', dim: KELVIN },
+  th_e: { base: 'θ', sub: 'e', label: 'eindtemperatuur', unit: '°C', dim: KELVIN },
+  th_1: { base: 'θ', sub: '1', label: 'temperatuur van het eerste voorwerp', unit: '°C', dim: KELVIN },
+  th_2: { base: 'θ', sub: '2', label: 'temperatuur van het tweede voorwerp', unit: '°C', dim: KELVIN },
+  m_1: { base: 'm', sub: '1', label: 'massa van het eerste voorwerp', unit: 'kg', dim: [1, 0, 0, 0, 0, 0] },
+  m_2: { base: 'm', sub: '2', label: 'massa van het tweede voorwerp', unit: 'kg', dim: [1, 0, 0, 0, 0, 0] },
+  c_1: { base: 'c', sub: '1', label: 'soortelijke warmtecapaciteit van het eerste voorwerp', unit: 'J/(kg·K)', dim: SPEC_HEAT },
+  c_2: { base: 'c', sub: '2', label: 'soortelijke warmtecapaciteit van het tweede voorwerp', unit: 'J/(kg·K)', dim: SPEC_HEAT },
   // Elektrische kringen
   R: { base: 'R', label: 'weerstand', unit: 'Ω', dim: OHM },
   R_1: { base: 'R', sub: '1', label: 'eerste weerstand', unit: 'Ω', dim: OHM },

@@ -29,6 +29,8 @@ const REST = fixed('v0', 'beginsnelheid (vanuit rust)', 0);
 const LIGHT = fixed('c', 'lichtsnelheid', 3e8);
 const K_C = fixed('kC', 'constante van Coulomb', 8.99e9);
 const MU0 = fixed('mu0', 'magnetische permeabiliteit van vacuüm', 1.26e-6);
+const R_GAS = fixed('Rgas', 'gasconstante', 8.31);
+const C_WATER = fixed('cw', 'soortelijke warmtecapaciteit van water', 4186);
 const E_CHARGE = 1.6e-19; // C, in absolute waarde
 const ELECTRON = [fixed('q', 'lading van het elektron', E_CHARGE), fixed('m', 'massa van het elektron', 9.11e-31)];
 const PROTON = [fixed('q', 'lading van het proton', E_CHARGE), fixed('m', 'massa van het proton', 1.67e-27)];
@@ -560,6 +562,129 @@ export const TEMPLATES: Template[] = [
     truth: (v) => {
       const E = v.m * v.c ** 2;
       return { E, W: E, P: E / v.Dt, ...v };
+    },
+  },
+
+  // ---------- Gassen (11.01.01) ----------
+  {
+    id: 'gasfles', theme: 'gassen', level: 1, title: 'De gasfles',
+    text: 'Een gasfles van {V} bevat {n} gas bij een temperatuur van {Tk}. Hoe groot is de druk in de fles? De gasconstante is {Rgas}.',
+    givens: [range('V', 'volume van de fles', 0.01, 0.05, 0.005), range('n', 'stofhoeveelheid', 5, 50, 1), range('Tk', 'temperatuur', 280, 310, 1), R_GAS],
+    asked: 'p', askedLabel: 'druk',
+    truth: (v) => ({ p: (v.n * v.Rgas * v.Tk) / v.V, ...v }),
+  },
+  {
+    id: 'weerballon', theme: 'gassen', level: 1, title: 'De weerballon',
+    text: 'Een weerballon bevat {n} helium bij een druk van {p} en een temperatuur van {Tk}. Hoe groot is het volume van de ballon? De gasconstante is {Rgas}.',
+    givens: [range('n', 'stofhoeveelheid', 50, 200, 10), range('p', 'druk', 50000, 100000, 5000), range('Tk', 'temperatuur', 220, 290, 5), R_GAS],
+    asked: 'V', askedLabel: 'volume',
+    truth: (v) => ({ V: (v.n * v.Rgas * v.Tk) / v.p, ...v }),
+  },
+  {
+    id: 'fietspomp', theme: 'gassen', level: 1, title: 'De fietspomp',
+    text: 'Een fietspomp bevat {V_1} lucht bij een druk van {p_1} en een temperatuur van {T_1}. Je drukt de lucht samen tot {V_2}, en ze warmt op tot {T_2}. Hoe groot is de druk nu?',
+    givens: [
+      range('V_1', 'beginvolume', 0.0002, 0.0005, 0.00005), fixed('p_1', 'begindruk', 100000), range('T_1', 'begintemperatuur', 285, 295, 1),
+      range('V_2', 'eindvolume', 0.00005, 0.0001, 0.00001), range('T_2', 'eindtemperatuur', 300, 330, 1),
+    ],
+    asked: 'p_2', askedLabel: 'einddruk',
+    truth: (v) => ({ p_2: (v.p_1 * v.V_1 * v.T_2) / (v.T_1 * v.V_2), ...v }),
+  },
+  {
+    id: 'duikfles', theme: 'gassen', level: 2, title: 'De duikfles',
+    text: 'Een duikfles van {V} bevat {m} zuurstof bij {Tk}. Zuurstof heeft een molaire massa van {Mmol}. Hoe groot is de druk in de fles? De gasconstante is {Rgas}.',
+    givens: [range('V', 'volume van de fles', 0.01, 0.015, 0.001), range('m', 'massa van de zuurstof', 1, 3, 0.1), range('Tk', 'temperatuur', 285, 300, 1), fixed('Mmol', 'molaire massa van zuurstof', 0.032), R_GAS],
+    asked: 'p', askedLabel: 'druk',
+    truth: (v) => {
+      const n = v.m / v.Mmol;
+      return { n, p: (n * v.Rgas * v.Tk) / v.V, ...v };
+    },
+  },
+  {
+    id: 'zuiger', theme: 'gassen', level: 2, title: 'De zuiger',
+    text: 'Een cilinder bevat {n} gas bij {Tk} in een volume van {V}. De zuiger heeft een oppervlakte van {A}. Met welke kracht duwt het gas op de zuiger? De gasconstante is {Rgas}.',
+    givens: [range('n', 'stofhoeveelheid', 0.05, 0.5, 0.01), range('Tk', 'temperatuur', 290, 400, 5), range('V', 'volume', 0.001, 0.005, 0.0005), range('A', 'oppervlakte van de zuiger', 0.005, 0.02, 0.001), R_GAS],
+    asked: 'F', askedLabel: 'kracht op de zuiger',
+    truth: (v) => {
+      const p = (v.n * v.Rgas * v.Tk) / v.V;
+      return { p, F: p * v.A, ...v };
+    },
+  },
+  {
+    id: 'naaldhak', theme: 'gassen', level: 2, title: 'De naaldhak',
+    text: 'Iemand van {m} staat even op één naaldhak, met een oppervlakte van {A}. Hoe groot is de druk op de vloer?',
+    givens: [range('m', 'massa', 50, 90, 1), range('A', 'oppervlakte van de hak', 0.00005, 0.0002, 0.00001), g],
+    asked: 'p', askedLabel: 'druk',
+    truth: (v) => {
+      const F = v.m * v.g;
+      return { F_z: F, F, p: F / v.A, ...v };
+    },
+  },
+
+  // ---------- Warmte (11.01.02) ----------
+  {
+    id: 'water-opwarmen', theme: 'warmte', level: 1, title: 'Water opwarmen',
+    text: 'Je warmt {m} water {DT} op. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoeveel warmte is daarvoor nodig?',
+    givens: [range('m', 'massa van het water', 0.5, 3, 0.1), range('DT', 'temperatuursverandering', 10, 80, 5), C_WATER],
+    asked: 'Qw', askedLabel: 'warmte',
+    truth: (v) => ({ Qw: v.m * v.cw * v.DT, ...v }),
+  },
+  {
+    id: 'ijs-smelten', theme: 'warmte', level: 1, title: 'IJs smelten',
+    text: 'Je laat {m} ijs van 0 °C smelten. De smeltwarmte van ijs is {L}. Hoeveel warmte is daarvoor nodig?',
+    givens: [range('m', 'massa van het ijs', 0.1, 2, 0.1), fixed('L', 'smeltwarmte van ijs', 334000)],
+    asked: 'Qw', askedLabel: 'warmte',
+    truth: (v) => ({ Qw: v.m * v.L, ...v }),
+  },
+  {
+    id: 'welk-metaal', theme: 'warmte', level: 1, title: 'Welk metaal?',
+    text: 'Een blokje metaal van {m_1} en {th_1} valt in {m_2} water van {th_2}. Water heeft een soortelijke warmtecapaciteit van {c_2}. Na een tijd hebben het blokje en het water allebei {th_e}. Hoe groot is de soortelijke warmtecapaciteit van het metaal?',
+    givens: [
+      range('m_1', 'massa van het metaal', 0.2, 0.5, 0.05), fixed('th_1', 'temperatuur van het metaal', 100), range('m_2', 'massa van het water', 0.2, 0.4, 0.05),
+      fixed('th_2', 'temperatuur van het water', 20), fixed('c_2', 'soortelijke warmtecapaciteit van water', 4186), range('th_e', 'eindtemperatuur', 24, 30, 1),
+    ],
+    asked: 'c_1', askedLabel: 'soortelijke warmtecapaciteit van het metaal',
+    truth: (v) => ({ c_1: (v.m_2 * v.c_2 * (v.th_e - v.th_2)) / (v.m_1 * (v.th_1 - v.th_e)), ...v }),
+  },
+  {
+    id: 'koud-water-bijgieten', theme: 'warmte', level: 1, title: 'Koud water bijgieten',
+    text: 'Je hebt {m_1} thee van {th_1}. Hoeveel koud water van {th_2} giet je erbij om {th_e} te krijgen? De soortelijke warmtecapaciteit is {c_1} voor de thee en {c_2} voor het water.',
+    givens: [
+      range('m_1', 'massa van de thee', 0.2, 0.4, 0.02), range('th_1', 'temperatuur van de thee', 80, 95, 1), range('th_2', 'temperatuur van het koude water', 10, 20, 1),
+      range('th_e', 'eindtemperatuur', 50, 65, 1), fixed('c_1', 'soortelijke warmtecapaciteit van thee', 4186), fixed('c_2', 'soortelijke warmtecapaciteit van water', 4186),
+    ],
+    asked: 'm_2', askedLabel: 'massa van het koude water',
+    truth: (v) => ({ m_2: (v.m_1 * v.c_1 * (v.th_1 - v.th_e)) / (v.c_2 * (v.th_e - v.th_2)), ...v }),
+  },
+  {
+    id: 'kop-thee', theme: 'warmte', level: 2, title: 'Een kop thee',
+    text: 'Je warmt {m} water op van {th_b} tot {th_e}. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoeveel warmte is daarvoor nodig?',
+    givens: [range('m', 'massa van het water', 0.2, 0.5, 0.05), range('th_b', 'begintemperatuur', 10, 20, 1), range('th_e', 'eindtemperatuur', 70, 95, 1), C_WATER],
+    asked: 'Qw', askedLabel: 'warmte',
+    truth: (v) => {
+      const DT = v.th_e - v.th_b;
+      return { DT, Qw: v.m * v.cw * DT, ...v };
+    },
+  },
+  {
+    id: 'ijs-met-verwarming', theme: 'warmte', level: 2, title: 'IJs smelten met een verwarming',
+    text: 'Een verwarmingstoestel van {P} smelt {m} ijs van 0 °C. De smeltwarmte van ijs is {L}. Hoelang duurt dat, als alle warmte naar het ijs gaat?',
+    givens: [range('P', 'vermogen', 500, 2000, 100), range('m', 'massa van het ijs', 0.5, 3, 0.1), fixed('L', 'smeltwarmte van ijs', 334000)],
+    asked: 'Dt', askedLabel: 'tijdsduur',
+    truth: (v) => {
+      const Q = v.m * v.L;
+      return { Qw: Q, W: Q, Dt: Q / v.P, ...v };
+    },
+  },
+  {
+    id: 'waterkoker-tijd', theme: 'warmte', level: 3, title: 'Hoelang kookt het water?',
+    text: 'Een waterkoker van {P} warmt {m} water op van {th_b} tot {th_e}. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoelang duurt dat, als alle energie naar het water gaat?',
+    givens: [range('P', 'vermogen', 1500, 2500, 100), range('m', 'massa van het water', 0.5, 1.5, 0.1), range('th_b', 'begintemperatuur', 10, 20, 1), fixed('th_e', 'eindtemperatuur', 100), C_WATER],
+    asked: 'Dt', askedLabel: 'tijdsduur',
+    truth: (v) => {
+      const DT = v.th_e - v.th_b;
+      const Q = v.m * v.cw * DT;
+      return { DT, Qw: Q, W: Q, Dt: Q / v.P, ...v };
     },
   },
 

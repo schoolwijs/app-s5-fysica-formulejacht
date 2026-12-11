@@ -3,10 +3,10 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'gassen' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
-export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven';
+export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven';
 
 export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
@@ -23,6 +23,8 @@ export const SKILLS: Skill[] = [
   { id: 'statica', label: 'Statica', category: 'kracht-beweging', goals: et('05') },
   { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: et('13') },
   { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
+  { id: 'gassen', label: 'Gassen', category: 'warmte', goals: et('01') },
+  { id: 'warmte', label: 'Warmte', category: 'warmte', goals: et('02') },
   { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
   { id: 'kringen', label: 'Elektrische kringen', category: 'kringen', goals: et('10') },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
@@ -43,6 +45,7 @@ export const CATEGORIES: Category[] = [
   { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'EVRB, worp, Newton, ECB, evenwicht', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
+  { id: 'warmte', label: 'Warmte en gassen', about: 'gaswet, druk, opwarmen, mengen', borrow: ['vermogen', 'fz'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
   { id: 'kringen', label: 'Elektrische kringen', about: 'wet van Ohm, serie en parallel, vermogen', borrow: ['vermogen'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
@@ -90,6 +93,14 @@ export const FORMULAS: Formula[] = [
   f('energie', 'vermogen-v', 'Vermogen uit kracht en snelheid', 'P = F*v'),
   f('energie', 'einstein', 'Energie van een massa (formule van Einstein)', 'E = m*c^2'),
   f('energie', 'rendement', 'Rendement', 'eta = E_nut/E_tot'),
+  f('gassen', 'gaswet', 'Ideale gaswet', 'p*V = n*Rgas*Tk'),
+  f('gassen', 'algemene-gaswet', 'Algemene gaswet', 'p_1*V_1/T_1 = p_2*V_2/T_2'),
+  f('gassen', 'druk', 'Druk', 'p = F/A'),
+  f('gassen', 'stofhoeveelheid', 'Stofhoeveelheid', 'n = m/Mmol'),
+  f('warmte', 'warmte', 'Warmte bij een temperatuursverandering', 'Qw = m*cw*DT'),
+  f('warmte', 'temperatuursverandering', 'Temperatuursverandering', 'DT = th_e - th_b'),
+  f('warmte', 'faseovergang', 'Warmte bij een faseovergang', 'Qw = m*L'),
+  f('warmte', 'warmtebalans', 'Warmtebalans bij mengen', 'm_1*c_1*(th_1 - th_e) = m_2*c_2*(th_e - th_2)'),
   f('coulomb', 'coulomb', 'Elektrische kracht (wet van Coulomb)', 'F_e = kC*q1*q2/r^2'),
   f('coulomb', 'eveld', 'Elektrische veldsterkte', 'Eveld = F_e/q'),
   f('coulomb', 'epunt', 'Elektrisch veld van een puntlading', 'Eveld = kC*Q/r^2'),

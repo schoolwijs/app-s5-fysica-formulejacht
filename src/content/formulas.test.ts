@@ -17,9 +17,9 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('59 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(59);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(59);
+  it('67 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(67);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(67);
     const groups = new Set(SKILLS.map((t) => t.id));
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
@@ -38,9 +38,9 @@ describe('formules en symbolen', () => {
     expect(formula('hooke').name).toBe('Veerkracht (wet van Hooke)');
   });
 
-  it('7 onderwerpen en 11 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
-    expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'kringen', 'elektromagnetisme', 'golven']);
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektrische kringen', 'Elektromagnetisme', 'Trillingen en golven']);
+  it('8 onderwerpen en 13 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
+    expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'warmte', 'coulomb', 'kringen', 'elektromagnetisme', 'golven']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Warmte en gassen', 'Coulomb', 'Elektrische kringen', 'Elektromagnetisme', 'Trillingen en golven']);
     expect(SKILLS.map((s) => [s.id, s.category, s.goals])).toEqual([
       ['beweging', 'kracht-beweging', ['so3:11-01-07', 'so3:doorstroom-06-36']],
       ['krachten', 'kracht-beweging', ['so3:11-01-06', 'so3:doorstroom-06-36']],
@@ -48,6 +48,8 @@ describe('formules en symbolen', () => {
       ['statica', 'kracht-beweging', ['so3:11-01-05', 'so3:doorstroom-06-36']],
       ['gravitatie', 'gravitatie', ['so3:11-01-13', 'so3:doorstroom-06-36']],
       ['energie', 'energie', ['so3:11-01-03', 'so3:doorstroom-06-36']],
+      ['gassen', 'warmte', ['so3:11-01-01', 'so3:doorstroom-06-36']],
+      ['warmte', 'warmte', ['so3:11-01-02', 'so3:doorstroom-06-36']],
       ['coulomb', 'coulomb', ['so3:11-01-09', 'so3:doorstroom-06-36']],
       ['kringen', 'kringen', ['so3:11-01-10', 'so3:doorstroom-06-36']],
       ['elektromagnetisme', 'elektromagnetisme', ['so3:11-01-11', 'so3:11-01-12', 'so3:doorstroom-06-36']],
