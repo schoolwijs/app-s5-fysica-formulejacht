@@ -27,6 +27,17 @@ describe('formules en symbolen', () => {
     expect(() => formula('bestaat-niet')).toThrow();
   });
 
+  it('namen volgen AGENTS.md: uniek, de grootheid eerst, een eigennaam tussen haakjes met een kleine letter', () => {
+    const names = FORMULAS.map((f) => f.name);
+    expect(new Set(names).size).toBe(names.length);
+    for (const name of names) {
+      expect(name, name).toMatch(/^[A-ZÀ-Ý]/);
+      expect(name, name).not.toMatch(/^(Wet|Tweede wet|Formule) /);
+      for (const [, inner] of name.matchAll(/\(([^)]*)\)/g)) expect(inner, name).toMatch(/^[a-zà-ÿ]/);
+    }
+    expect(formula('hooke').name).toBe('Veerkracht (wet van Hooke)');
+  });
+
   it('6 onderwerpen en 8 vaardigheden, elk met zijn doelen uit de eindtermen', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
     expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Golven']);
@@ -47,7 +58,7 @@ describe('formules en symbolen', () => {
 
   it('formulasFor: eigen formules van elk gekozen onderwerp, dan de geleende, elk één keer', () => {
     expect(formulasFor(['golven'])).toEqual(['golf', 'frequentie', 'erb']);
-    expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'fz', 'wrijving']);
+    expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'fz', 'wrijving', 'hooke']);
     const kb = formulasFor(['kracht-beweging']);
     expect(kb).toHaveLength(17);
     expect(kb).not.toContain('archimedes');
