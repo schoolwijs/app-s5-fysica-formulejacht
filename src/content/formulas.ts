@@ -40,9 +40,9 @@ export const CATEGORIES: Category[] = [
   { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'ERB, EVRB, vrije val, worp, ECB, Newton', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
-  { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, spanning', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
-  { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu'] },
-  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, v\u00a0=\u00a0λ·f', borrow: ['frequentie', 'erb'] },
+  { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
+  { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
+  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, intensiteit', borrow: ['frequentie', 'erb'] },
 ];
 
 export interface Formula {
@@ -73,6 +73,7 @@ export const FORMULAS: Formula[] = [
   f('cirkelbeweging', 'fc', 'Centripetale kracht', 'F_c = m*v^2/r'),
   f('cirkelbeweging', 'frequentie', 'Frequentie', 'f = 1/T'),
   f('gravitatie', 'gravitatiewet', 'Gravitatiekracht (gravitatiewet van Newton)', 'F_g = G*m*M/r^2'),
+  f('gravitatie', 'gveld-def', 'Gravitatieveldsterkte', 'g = F_g/m'),
   f('gravitatie', 'gveld', 'Gravitatieveld van een hemellichaam', 'g = G*M/r^2'),
   f('energie', 'ek', 'Kinetische energie', 'E_k = m*v^2/2'),
   f('energie', 'ep', 'Potentiële energie', 'E_p = m*g*h'),
@@ -81,11 +82,14 @@ export const FORMULAS: Formula[] = [
   f('energie', 'vermogen', 'Vermogen', 'P = W/Dt'),
   f('energie', 'vermogen-v', 'Vermogen uit kracht en snelheid', 'P = F*v'),
   f('energie', 'einstein', 'Energie van een massa (formule van Einstein)', 'E = m*c^2'),
+  f('energie', 'rendement', 'Rendement', 'eta = E_nut/E_tot'),
   f('coulomb', 'coulomb', 'Elektrische kracht (wet van Coulomb)', 'F_e = kC*q1*q2/r^2'),
   f('coulomb', 'eveld', 'Elektrische veldsterkte', 'Eveld = F_e/q'),
   f('coulomb', 'epunt', 'Elektrisch veld van een puntlading', 'Eveld = kC*Q/r^2'),
   f('coulomb', 'ud', 'Spanning in een homogeen veld', 'U = Eveld*d'),
   f('coulomb', 'wqu', 'Arbeid van het elektrisch veld', 'W = q*U'),
+  f('coulomb', 'potentiaal', 'Potentiaal van een puntlading', 'Vpot = kC*Q/r'),
+  f('coulomb', 'spanning-ab', 'Spanning tussen twee punten', 'U = V_A - V_B'),
   f('elektromagnetisme', 'lorentz-draad', 'Lorentzkracht op een stroomdraad', 'F_L = B*I*l'),
   f('elektromagnetisme', 'lorentz-lading', 'Lorentzkracht op een lading', 'F_L = q*v*B'),
   f('elektromagnetisme', 'bdraad', 'Magneetveld van een rechte stroomdraad', 'B = mu0*I/(2*pi*r)'),
@@ -93,7 +97,11 @@ export const FORMULAS: Formula[] = [
   f('elektromagnetisme', 'flux', 'Magnetische flux', 'Phi = B*A'),
   f('elektromagnetisme', 'inductie', 'Inductiespanning (wet van Faraday)', 'eps = N*DPhi/Dt'),
   f('elektromagnetisme', 'transfo', 'Transformator', 'U_p/U_s = N_p/N_s'),
+  f('elektromagnetisme', 'wisselspanning', 'Topwaarde van de wisselspanning', 'eps_max = N*B*A*omega'),
   f('golven', 'golf', 'Golfsnelheid', 'v = lambda*f'),
+  f('golven', 'golfgetal', 'Golfgetal', 'kgolf = 2*pi/lambda'),
+  f('golven', 'intensiteit', 'Intensiteit', 'Igolf = P/A'),
+  f('golven', 'intensiteit-bol', 'Intensiteit van een puntbron', 'Igolf = P/(4*pi*r^2)'),
   f('drijven', 'archimedes', 'Archimedeskracht', 'F_A = rho*V*g'),
 ];
 

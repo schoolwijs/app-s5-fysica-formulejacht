@@ -347,6 +347,14 @@ export const TEMPLATES: Template[] = [
     truth: (v) => ({ ...orbit(v.r, v.M, v.G), ...v }),
   },
 
+  {
+    id: 'meteoriet', theme: 'gravitatie', level: 1, title: 'De meteoriet',
+    text: 'Een meteoriet van {m} ondervindt hoog boven de aarde een gravitatiekracht van {F_g}. Hoe groot is de gravitatieveldsterkte op die plaats?',
+    givens: [range('m', 'massa van de meteoriet', 100, 200, 10), range('F_g', 'gravitatiekracht', 200, 900, 10)],
+    asked: 'g', askedLabel: 'gravitatieveldsterkte',
+    truth: (v) => ({ g: v.F_g / v.m, ...v }),
+  },
+
   // ---------- Energie (11.01.03) ----------
   {
     id: 'bal-val', theme: 'energie', level: 2, title: 'De vallende bal',
@@ -408,6 +416,42 @@ export const TEMPLATES: Template[] = [
       return { F_z, F_N: F_z, F_w: F, F, F_m: F, P: F * v.v, ...v };
     },
     traps: [TRAP_FZ_F],
+  },
+  {
+    id: 'veer-indrukken', theme: 'energie', level: 2, title: 'De veer indrukken',
+    text: 'Je drukt een veer {u} in. Op het einde is daar een kracht van {F_v} voor nodig. Hoeveel elastische energie zit er dan in de veer?',
+    givens: [range('u', 'indrukking', 0.02, 0.1, 0.01), range('F_v', 'veerkracht', 20, 200, 5)],
+    asked: 'E_el', askedLabel: 'elastische energie',
+    truth: (v) => ({ k: v.F_v / v.u, E_el: (v.F_v * v.u) / 2, ...v }),
+  },
+  // ---------- Energie: rendement ----------
+  {
+    id: 'ledlamp', theme: 'energie', level: 1, title: 'De ledlamp',
+    text: 'Een ledlamp krijgt {E_tot} elektrische energie en zet daarvan {E_nut} om in licht. Hoe groot is het rendement van de lamp?',
+    givens: [range('E_tot', 'toegevoerde energie', 900, 1500, 50), range('E_nut', 'nuttige energie (licht)', 200, 450, 10)],
+    asked: 'eta', askedLabel: 'rendement',
+    truth: (v) => ({ eta: v.E_nut / v.E_tot, ...v }),
+  },
+  {
+    id: 'bouwkraan', theme: 'energie', level: 2, title: 'De bouwkraan',
+    text: 'Een bouwkraan tilt een betonblok van {m} {h} hoog. Het rendement van de kraan is {eta}. Hoeveel elektrische energie verbruikt de kraan?',
+    givens: [range('m', 'massa van het blok', 500, 2000, 100), range('h', 'hoogte', 10, 40, 1), range('eta', 'rendement', 0.5, 0.8, 0.05), g],
+    asked: 'E_tot', askedLabel: 'verbruikte energie',
+    truth: (v) => {
+      const E = v.m * v.g * v.h;
+      return { E_p: E, E_nut: E, W: E, E_tot: E / v.eta, ...v };
+    },
+  },
+  {
+    id: 'waterkrachtcentrale', theme: 'energie', level: 3, title: 'De waterkrachtcentrale',
+    text: 'In een waterkrachtcentrale valt per seconde ({Dt}) {m} water {h} naar beneden, door de turbines. Het rendement is {eta}. Welk elektrisch vermogen levert de centrale?',
+    givens: [fixed('Dt', 'tijdsduur', 1), range('m', 'massa van het water', 1000, 5000, 100), range('h', 'valhoogte', 20, 100, 5), range('eta', 'rendement', 0.7, 0.9, 0.05), g],
+    asked: 'P', askedLabel: 'elektrisch vermogen',
+    truth: (v) => {
+      const E = v.m * v.g * v.h;
+      const nut = v.eta * E;
+      return { E_p: E, E_tot: E, E_nut: nut, W: nut, P: nut / v.Dt, ...v };
+    },
   },
   // ---------- Energie: E = m·c² ----------
   {
@@ -522,6 +566,42 @@ export const TEMPLATES: Template[] = [
     },
   },
 
+  {
+    id: 'potentiaal', theme: 'coulomb', level: 1, title: 'De potentiaal rond een lading',
+    text: 'Een puntlading van {Q} bevindt zich in de lucht. Hoe groot is de potentiaal op {r} van de lading?',
+    givens: [range('Q', 'lading', 1e-9, 9e-9, 1e-10), range('r', 'afstand tot de lading', 0.05, 0.5, 0.01), K_C],
+    asked: 'Vpot', askedLabel: 'potentiaal',
+    truth: (v) => ({ Vpot: (v.kC * v.Q) / v.r, Eveld: (v.kC * v.Q) / v.r ** 2, ...v }),
+  },
+  {
+    id: 'spanning-ab', theme: 'coulomb', level: 1, title: 'Van A naar B',
+    text: 'In een elektrisch veld is de potentiaal in punt A {V_A} en in punt B {V_B}. Hoe groot is de spanning tussen A en B?',
+    givens: [range('V_A', 'potentiaal in punt A', 200, 500, 10), range('V_B', 'potentiaal in punt B', 20, 150, 10)],
+    asked: 'U', askedLabel: 'spanning',
+    truth: (v) => ({ U: v.V_A - v.V_B, ...v }),
+  },
+  {
+    id: 'proton-ab', theme: 'coulomb', level: 2, title: 'Een proton van A naar B',
+    text: 'Een proton (lading {q}) beweegt in een elektrisch veld van punt A, met een potentiaal van {V_A}, naar punt B, met een potentiaal van {V_B}. Hoeveel arbeid verricht het veld op het proton?',
+    givens: [fixed('q', 'lading van het proton', E_CHARGE), range('V_A', 'potentiaal in punt A', 200, 500, 10), range('V_B', 'potentiaal in punt B', 20, 150, 10)],
+    asked: 'W', askedLabel: 'arbeid',
+    truth: (v) => {
+      const U = v.V_A - v.V_B;
+      return { U, W: v.q * U, ...v };
+    },
+  },
+  {
+    id: 'proton-ab-snelheid', theme: 'coulomb', level: 3, title: 'Een proton versnelt van A naar B',
+    text: 'Een proton (lading {q}, massa {m}) vertrekt vanuit rust in punt A, met een potentiaal van {V_A}, en vliegt naar punt B, met een potentiaal van {V_B}. Hoe snel is het proton in B?',
+    givens: [...PROTON, range('V_A', 'potentiaal in punt A', 2000, 5000, 100), range('V_B', 'potentiaal in punt B', 100, 1000, 50)],
+    asked: 'v', askedLabel: 'snelheid in B',
+    truth: (v) => {
+      const U = v.V_A - v.V_B;
+      const W = v.q * U;
+      return { U, W, E_k: W, v: Math.sqrt((2 * W) / v.m), ...v };
+    },
+  },
+
   // ---------- Elektromagnetisme ----------
   {
     id: 'stroomdraad', theme: 'elektromagnetisme', level: 1, title: 'Een stroomdraad in een magneetveld',
@@ -582,6 +662,40 @@ export const TEMPLATES: Template[] = [
     },
   },
 
+  {
+    id: 'draaiende-spoel', theme: 'elektromagnetisme', level: 1, title: 'De draaiende spoel',
+    text: 'Een spoel met {N} windingen, elk met een oppervlakte van {A}, draait met een hoeksnelheid van {omega} in een homogeen magnetisch veld van {B}. Hoe groot is de topwaarde van de wisselspanning?',
+    givens: [
+      range('N', 'aantal windingen', 50, 500, 10), range('A', 'oppervlakte van een winding', 0.005, 0.05, 0.001),
+      range('omega', 'hoeksnelheid', 10, 100, 1), range('B', 'magnetische inductie', 0.05, 0.5, 0.01),
+    ],
+    asked: 'eps_max', askedLabel: 'topwaarde van de spanning',
+    truth: (v) => ({ eps_max: v.N * v.B * v.A * v.omega, ...v }),
+  },
+  {
+    id: 'dynamo-veld', theme: 'elektromagnetisme', level: 1, title: 'De fietsdynamo',
+    text: 'In een fietsdynamo draait een spoel met {N} windingen, elk met een oppervlakte van {A}, met een hoeksnelheid van {omega}. De topwaarde van de spanning is {eps_max}. Hoe sterk is het magnetisch veld?',
+    givens: [
+      range('N', 'aantal windingen', 200, 800, 10), range('A', 'oppervlakte van een winding', 0.0002, 0.001, 0.0001),
+      range('omega', 'hoeksnelheid', 100, 300, 10), range('eps_max', 'topwaarde van de spanning', 4, 12, 0.5),
+    ],
+    asked: 'B', askedLabel: 'magnetische inductie',
+    truth: (v) => ({ B: v.eps_max / (v.N * v.A * v.omega), ...v }),
+  },
+  {
+    id: 'generator', theme: 'elektromagnetisme', level: 3, title: 'De generator',
+    text: 'In een generator draait een spoel met {N} windingen, elk met een oppervlakte van {A}, met een frequentie van {f} rond in een magnetisch veld van {B}. Hoe groot is de topwaarde van de opgewekte wisselspanning?',
+    givens: [
+      range('N', 'aantal windingen', 100, 400, 10), range('A', 'oppervlakte van een winding', 0.01, 0.05, 0.005),
+      range('f', 'frequentie', 10, 60, 5), range('B', 'magnetische inductie', 0.1, 0.5, 0.05),
+    ],
+    asked: 'eps_max', askedLabel: 'topwaarde van de spanning',
+    truth: (v) => {
+      const omega = 2 * Math.PI * v.f;
+      return { T: 1 / v.f, omega, eps_max: v.N * v.B * v.A * omega, ...v };
+    },
+  },
+
   // ---------- Golven ----------
   {
     id: 'stemvork', theme: 'golven', level: 1, title: 'De stemvork',
@@ -627,6 +741,50 @@ export const TEMPLATES: Template[] = [
       const f = 1 / v.T;
       return { v: speed, f, lambda: speed / f, ...v };
     },
+  },
+  {
+    id: 'golfgetal', theme: 'golven', level: 1, title: 'Het golfgetal',
+    text: 'Een golf op een touw heeft een golflengte van {lambda}. Hoe groot is het golfgetal?',
+    givens: [range('lambda', 'golflengte', 0.5, 3, 0.1)],
+    asked: 'kgolf', askedLabel: 'golfgetal',
+    truth: (v) => ({ kgolf: (2 * Math.PI) / v.lambda, ...v }),
+  },
+  {
+    id: 'golfgetal-toon', theme: 'golven', level: 2, title: 'Het golfgetal van een toon',
+    text: 'Een toon heeft een frequentie van {f}. Het geluid plant zich in de lucht voort met {v}. Hoe groot is het golfgetal?',
+    givens: [range('f', 'frequentie', 200, 1000, 10), range('v', 'geluidssnelheid', 330, 350, 1)],
+    asked: 'kgolf', askedLabel: 'golfgetal',
+    truth: (v) => {
+      const lambda = v.v / v.f;
+      return { lambda, T: 1 / v.f, kgolf: (2 * Math.PI) / lambda, ...v };
+    },
+  },
+  {
+    id: 'luidspreker', theme: 'golven', level: 1, title: 'De luidspreker',
+    text: 'Een luidspreker zendt een geluidsvermogen van {P} gelijkmatig in alle richtingen uit. Hoe groot is de geluidsintensiteit op {r} van de luidspreker?',
+    givens: [range('P', 'geluidsvermogen', 0.1, 2, 0.1), range('r', 'afstand tot de luidspreker', 2, 20, 1)],
+    asked: 'Igolf', askedLabel: 'intensiteit',
+    truth: (v) => {
+      const A = 4 * Math.PI * v.r ** 2;
+      return { A, Igolf: v.P / A, ...v };
+    },
+  },
+  {
+    id: 'sirene', theme: 'golven', level: 1, title: 'De sirene',
+    text: 'Op {r} van een sirene is de geluidsintensiteit {Igolf}. De sirene zendt gelijkmatig in alle richtingen uit. Hoe groot is het geluidsvermogen van de sirene?',
+    givens: [range('r', 'afstand tot de sirene', 10, 50, 1), range('Igolf', 'intensiteit', 0.001, 0.01, 0.0005)],
+    asked: 'P', askedLabel: 'geluidsvermogen',
+    truth: (v) => {
+      const A = 4 * Math.PI * v.r ** 2;
+      return { A, P: v.Igolf * A, ...v };
+    },
+  },
+  {
+    id: 'zonnepaneel', theme: 'golven', level: 1, title: 'Het zonnepaneel',
+    text: 'Zonlicht valt loodrecht op een zonnepaneel met een oppervlakte van {A}. De intensiteit van het zonlicht is {Igolf}. Hoeveel stralingsvermogen valt er op het paneel?',
+    givens: [range('A', 'oppervlakte van het paneel', 1, 3, 0.1), range('Igolf', 'intensiteit van het zonlicht', 600, 1000, 50)],
+    asked: 'P', askedLabel: 'stralingsvermogen',
+    truth: (v) => ({ P: v.Igolf * v.A, ...v }),
   },
 ];
 

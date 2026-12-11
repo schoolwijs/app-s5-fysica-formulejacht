@@ -93,6 +93,17 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   N_s: { base: 'N', sub: 's', label: 'windingen van de secundaire spoel', unit: '', dim: NONE },
   // Golven
   lambda: { base: 'λ', label: 'golflengte', unit: 'm', dim: LEN },
+  kgolf: { base: 'k', label: 'golfgetal', unit: 'rad/m', dim: [0, -1, 0, 0, 0, 0] },
+  Igolf: { base: 'I', label: 'intensiteit', unit: 'W/m²', dim: [1, 0, -3, 0, 0, 0] },
+  // Rendement
+  eta: { base: 'η', label: 'rendement', unit: '', dim: NONE },
+  E_nut: energy('nuttig', 'nuttige energie'),
+  E_tot: energy('totaal', 'toegevoerde energie'),
+  // Potentiaal: V staat ook voor het volume, intern zijn het andere grootheden.
+  Vpot: { base: 'V', label: 'potentiaal', unit: 'V', dim: VOLT },
+  V_A: { base: 'V', sub: 'A', label: 'potentiaal in punt A', unit: 'V', dim: VOLT },
+  V_B: { base: 'V', sub: 'B', label: 'potentiaal in punt B', unit: 'V', dim: VOLT },
+  eps_max: { base: 'ε', sub: 'max', label: 'topwaarde van de inductiespanning', unit: 'V', dim: VOLT },
 };
 
 export function dimOf(atom: string): Dim {

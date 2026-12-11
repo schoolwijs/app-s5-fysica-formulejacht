@@ -17,9 +17,9 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('40 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(40);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(40);
+  it('48 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(48);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(48);
     const groups = new Set([...SKILLS.map((t) => t.id), 'drijven']);
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
@@ -57,8 +57,8 @@ describe('formules en symbolen', () => {
   });
 
   it('formulasFor: eigen formules van elk gekozen onderwerp, dan de geleende, elk één keer', () => {
-    expect(formulasFor(['golven'])).toEqual(['golf', 'frequentie', 'erb']);
-    expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'fz', 'wrijving', 'hooke']);
+    expect(formulasFor(['golven'])).toEqual(['golf', 'golfgetal', 'intensiteit', 'intensiteit-bol', 'frequentie', 'erb']);
+    expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'rendement', 'fz', 'wrijving', 'hooke']);
     const kb = formulasFor(['kracht-beweging']);
     expect(kb).toHaveLength(17);
     expect(kb).not.toContain('archimedes');
@@ -72,7 +72,7 @@ describe('formules en symbolen', () => {
   });
 
   it('extra formules (de boot): achteraan, onder hun eigen kop', () => {
-    expect(formulasFor(['golven'], ['archimedes'])).toEqual(['golf', 'frequentie', 'erb', 'archimedes']);
+    expect(formulasFor(['golven'], ['archimedes'])).toEqual([...formulasFor(['golven']), 'archimedes']);
     expect(formulasFor(['kracht-beweging'], ['erb'])).toEqual(formulasFor(['kracht-beweging']));
     const l = listFor(['kracht-beweging'], ['archimedes']);
     expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Drijven']);
