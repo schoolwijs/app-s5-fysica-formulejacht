@@ -3,10 +3,10 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'trillingen' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
-export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
+export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven';
 
 export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
@@ -24,6 +24,7 @@ export const SKILLS: Skill[] = [
   { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: et('13') },
   { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
   { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
+  { id: 'kringen', label: 'Elektrische kringen', category: 'kringen', goals: et('10') },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
   { id: 'trillingen', label: 'Trillingen', category: 'golven', goals: et('16') },
   { id: 'golven', label: 'Golven', category: 'golven', goals: et('17') },
@@ -43,6 +44,7 @@ export const CATEGORIES: Category[] = [
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
+  { id: 'kringen', label: 'Elektrische kringen', about: 'wet van Ohm, serie en parallel, vermogen', borrow: ['vermogen'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
   { id: 'golven', label: 'Trillingen en golven', about: 'harmonische trilling, golflengte, intensiteit', borrow: ['frequentie', 'erb', 'hoeksnelheid', 'hooke', 'fz'] },
 ];
@@ -95,6 +97,11 @@ export const FORMULAS: Formula[] = [
   f('coulomb', 'wqu', 'Arbeid van het elektrisch veld', 'W = q*U'),
   f('coulomb', 'potentiaal', 'Potentiaal van een puntlading', 'Vpot = kC*Q/r'),
   f('coulomb', 'spanning-ab', 'Spanning tussen twee punten', 'U = V_A - V_B'),
+  f('kringen', 'ohm', 'Spanning over een weerstand (wet van Ohm)', 'U = R*I'),
+  f('kringen', 'vermogen-ui', 'Elektrisch vermogen', 'P = U*I'),
+  f('kringen', 'joule', 'Vermogen van een weerstand (joule-effect)', 'P = R*I^2'),
+  f('kringen', 'serie', 'Vervangingsweerstand in serie', 'R_s = R_1 + R_2'),
+  f('kringen', 'parallel', 'Vervangingsweerstand in parallel', '1/R_p = 1/R_1 + 1/R_2'),
   f('elektromagnetisme', 'lorentz-draad', 'Lorentzkracht op een stroomdraad', 'F_L = B*I*l'),
   f('elektromagnetisme', 'lorentz-lading', 'Lorentzkracht op een lading', 'F_L = q*v*B'),
   f('elektromagnetisme', 'bdraad', 'Magneetveld van een rechte stroomdraad', 'B = mu0*I/(2*pi*r)'),

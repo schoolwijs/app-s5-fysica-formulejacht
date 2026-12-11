@@ -10,19 +10,20 @@ const catOf = (x: QueueItem) => categoryOf(template(x.id).theme);
 const skillOf = (x: QueueItem) => template(x.id).theme;
 
 describe('reeks', () => {
-  it('6 vraagstukken over alle onderwerpen: eerst niveau 1, elk onderwerp één keer, nooit twee gelijke na elkaar', () => {
+  it('evenveel vraagstukken als onderwerpen: eerst niveau 1, elk onderwerp één keer, nooit twee gelijke na elkaar', () => {
+    const n = ALL_CATS.length;
     for (let s = 1; s <= 20; s++) {
-      const q = planSeries(ALL_CATS, 6, [], mulberry32(s));
-      expect(q.length).toBe(6);
+      const q = planSeries(ALL_CATS, n, [], mulberry32(s));
+      expect(q.length).toBe(n);
       expect(template(q[0].id).level).toBe(1);
       // Elk onderwerp één keer, om beurten in vaste volgorde (vanaf een willekeurig onderwerp).
       expect([...q.map(catOf)].sort()).toEqual([...ALL_CATS].sort());
       const i0 = ALL_CATS.indexOf(catOf(q[0]));
-      expect(q.map(catOf)).toEqual(ALL_CATS.map((_, i) => ALL_CATS[(i0 + i) % 6]));
+      expect(q.map(catOf)).toEqual(ALL_CATS.map((_, i) => ALL_CATS[(i0 + i) % n]));
       expect(noRepeats(q)).toBe(true);
       expect(q.every((x) => !x.again)).toBe(true);
       // Van makkelijk naar moeilijker: het laatste is minstens zo moeilijk als het eerste.
-      expect(template(q[5].id).level).toBeGreaterThanOrEqual(template(q[0].id).level);
+      expect(template(q[n - 1].id).level).toBeGreaterThanOrEqual(template(q[0].id).level);
     }
   });
 

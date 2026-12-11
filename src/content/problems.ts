@@ -77,6 +77,12 @@ function magnetCircle(v: Values): Values {
   return { F_L, ...circle(F_L, v.m, r, v.v), r, ...v };
 }
 
+/** Een bron met spanning U over een (vervangings)weerstand R: de stroom en het vermogen van de hele kring. */
+function circuit(R: number, U: number): Values {
+  const I = U / R;
+  return { R, I, P: U * I };
+}
+
 /** Een harmonische trilling met periode T: frequentie en hoeksnelheid, en met een amplitude ook de maxima. */
 function vibration(T: number, Amp?: number): Values {
   const omega = (2 * Math.PI) / T;
@@ -668,6 +674,63 @@ export const TEMPLATES: Template[] = [
       const W = v.q * U;
       return { U, W, E_k: W, v: Math.sqrt((2 * W) / v.m), ...v };
     },
+  },
+
+  // ---------- Elektrische kringen (11.01.10) ----------
+  {
+    id: 'lampje', theme: 'kringen', level: 1, title: 'Het lampje',
+    text: 'Over een lampje staat een spanning van {U}. Er loopt een stroom van {I} door het lampje. Hoe groot is de weerstand van het lampje?',
+    givens: [range('U', 'spanning', 3, 12, 0.5), range('I', 'stroomsterkte', 0.1, 0.5, 0.05)],
+    asked: 'R', askedLabel: 'weerstand',
+    truth: (v) => ({ R: v.U / v.I, P: v.U * v.I, ...v }),
+  },
+  {
+    id: 'waterkoker-vermogen', theme: 'kringen', level: 1, title: 'De waterkoker',
+    text: 'Een waterkoker staat op een spanning van {U} en neemt een stroom van {I} op. Welk vermogen heeft de waterkoker?',
+    givens: [fixed('U', 'netspanning', 230), range('I', 'stroomsterkte', 5, 10, 0.5)],
+    asked: 'P', askedLabel: 'vermogen',
+    truth: (v) => ({ P: v.U * v.I, R: v.U / v.I, ...v }),
+  },
+  {
+    id: 'strijkijzer', theme: 'kringen', level: 2, title: 'Het strijkijzer',
+    text: 'Een strijkijzer heeft een weerstand van {R} en staat op een spanning van {U}. Welk vermogen neemt het strijkijzer op?',
+    givens: [range('R', 'weerstand', 25, 60, 1), fixed('U', 'netspanning', 230)],
+    asked: 'P', askedLabel: 'vermogen',
+    truth: (v) => ({ I: v.U / v.R, P: v.U ** 2 / v.R, ...v }),
+  },
+  {
+    id: 'weerstanden-serie', theme: 'kringen', level: 2, title: 'Twee weerstanden in serie',
+    text: 'Twee weerstanden van {R_1} en {R_2} staan in serie op een batterij van {U}. Hoe groot is de stroom door de kring?',
+    givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning van de batterij', 4.5, 12, 1.5)],
+    asked: 'I', askedLabel: 'stroomsterkte',
+    truth: (v) => ({ ...circuit(v.R_1 + v.R_2, v.U), R_s: v.R_1 + v.R_2, ...v }),
+  },
+  {
+    id: 'weerstanden-parallel', theme: 'kringen', level: 2, title: 'Twee weerstanden in parallel',
+    text: 'Twee weerstanden van {R_1} en {R_2} staan in parallel op een batterij van {U}. Hoe groot is de stroom die de batterij levert?',
+    givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning van de batterij', 4.5, 12, 1.5)],
+    asked: 'I', askedLabel: 'stroomsterkte',
+    truth: (v) => {
+      const R_p = (v.R_1 * v.R_2) / (v.R_1 + v.R_2);
+      return { ...circuit(R_p, v.U), R_p, ...v };
+    },
+  },
+  {
+    id: 'verwarmingselement', theme: 'kringen', level: 2, title: 'Het verwarmingselement',
+    text: 'Door een verwarmingselement met een weerstand van {R} loopt een stroom van {I}. Hoeveel energie zet het element om in {Dt}?',
+    givens: [range('R', 'weerstand', 20, 60, 1), range('I', 'stroomsterkte', 2, 8, 0.5), range('Dt', 'tijdsduur', 60, 600, 30)],
+    asked: 'W', askedLabel: 'omgezette energie',
+    truth: (v) => {
+      const P = v.R * v.I ** 2;
+      return { P, U: v.R * v.I, W: P * v.Dt, ...v };
+    },
+  },
+  {
+    id: 'serie-vermogen', theme: 'kringen', level: 3, title: 'Het vermogen van een serieschakeling',
+    text: 'Twee weerstanden van {R_1} en {R_2} staan in serie op een spanning van {U}. Welk vermogen levert de bron?',
+    givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning', 6, 24, 1)],
+    asked: 'P', askedLabel: 'vermogen',
+    truth: (v) => ({ ...circuit(v.R_1 + v.R_2, v.U), R_s: v.R_1 + v.R_2, ...v }),
   },
 
   // ---------- Elektromagnetisme ----------

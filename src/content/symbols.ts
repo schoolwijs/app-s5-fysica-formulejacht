@@ -24,6 +24,7 @@ const CHARGE: Dim = [0, 0, 1, 1, 0, 0]; // C = A·s
 const VOLT: Dim = [1, 2, -3, -1, 0, 0]; // V = J/C
 const TESLA: Dim = [1, 0, -2, -1, 0, 0]; // T = N/(A·m)
 const WEBER: Dim = [1, 2, -2, -1, 0, 0]; // Wb = T·m²
+const OHM: Dim = [1, 2, -3, -2, 0, 0]; // Ω = V/A
 
 const force = (sub: string, label: string): SymbolInfo => ({ base: 'F', sub, label, unit: 'N', dim: N });
 const energy = (sub: string, label: string): SymbolInfo => ({ base: 'E', sub, label, unit: 'J', dim: J });
@@ -76,6 +77,12 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   Eveld: { base: 'E', label: 'elektrische veldsterkte', unit: 'N/C', dim: [1, 1, -3, -1, 0, 0] },
   U: { base: 'U', label: 'spanning', unit: 'V', dim: VOLT },
   d: { base: 'd', label: 'afstand tussen de platen', unit: 'm', dim: LEN },
+  // Elektrische kringen
+  R: { base: 'R', label: 'weerstand', unit: 'Ω', dim: OHM },
+  R_1: { base: 'R', sub: '1', label: 'eerste weerstand', unit: 'Ω', dim: OHM },
+  R_2: { base: 'R', sub: '2', label: 'tweede weerstand', unit: 'Ω', dim: OHM },
+  R_s: { base: 'R', sub: 's', label: 'vervangingsweerstand in serie', unit: 'Ω', dim: OHM },
+  R_p: { base: 'R', sub: 'p', label: 'vervangingsweerstand in parallel', unit: 'Ω', dim: OHM },
   // Elektromagnetisme
   B: { base: 'B', label: 'magnetische inductie', unit: 'T', dim: TESLA },
   I: { base: 'I', label: 'stroomsterkte', unit: 'A', dim: [0, 0, 0, 1, 0, 0] },

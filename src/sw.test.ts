@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CATEGORIES } from './content/formulas';
 import { connect } from './sw';
 
 type Call = [string, ...unknown[]];
@@ -48,7 +49,7 @@ describe('SDK-koppeling', () => {
   it('zonder Schoolwijs: standalone, standaardwaarden, opslag in het geheugen', async () => {
     const sw = await connect({ location: { search: '' } } as unknown as Window);
     expect(sw.mode).toBe('standalone');
-    expect(sw.categories).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
+    expect(sw.categories).toEqual(CATEGORIES.map((c) => c.id));
     expect(sw.assigned).toBe(false);
     expect(sw.count).toBe(6);
     expect(await sw.load()).toEqual({ guideDone: false, again: [] });
@@ -96,8 +97,8 @@ describe('SDK-koppeling', () => {
     expect(f.calls).toContainEqual(['progress', 1, 4]);
 
     expect((await connect(fakeWin({ settings: { themes: [], count: 2.4 } }).win)).count).toBe(4);
-    expect((await connect(fakeWin({ settings: { themes: [] } }).win)).categories.length).toBe(6);
-    expect((await connect(fakeWin({ settings: { themes: ['beweging'] } }).win)).categories.length).toBe(6);
+    expect((await connect(fakeWin({ settings: { themes: [] } }).win)).categories.length).toBe(CATEGORIES.length);
+    expect((await connect(fakeWin({ settings: { themes: ['beweging'] } }).win)).categories.length).toBe(CATEGORIES.length);
     expect((await connect(fakeWin({ assignment: { id: 'a1' } }).win)).assigned).toBe(true);
     // Een oude bewaarde keuze van het keuzescherm valt weg: de leerling kiest elke keer opnieuw.
     expect(await (await connect(fakeWin({ stored: { guideDone: true, again: [], categories: ['golven'] } }).win)).load()).toEqual({
