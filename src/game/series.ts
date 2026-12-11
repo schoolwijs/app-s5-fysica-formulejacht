@@ -12,11 +12,12 @@ export interface QueueItem { id: string; again: boolean }
  */
 function slots(cats: readonly CategoryId[], count: number, rnd: () => number): SkillId[] {
   const first = Math.floor(rnd() * cats.length);
-  const turns = new Map<CategoryId, number>(cats.map((c) => [c, Math.floor(rnd() * 3)]));
+  const skillsOf = (c: CategoryId) => SKILLS.filter((s) => s.category === c);
+  const turns = new Map<CategoryId, number>(cats.map((c) => [c, Math.floor(rnd() * skillsOf(c).length)]));
   const out: SkillId[] = [];
   for (let i = 0; i < count; i++) {
     const c = cats[(first + i) % cats.length];
-    const skills = SKILLS.filter((s) => s.category === c);
+    const skills = skillsOf(c);
     const k = turns.get(c)!;
     turns.set(c, k + 1);
     out.push(skills[k % skills.length].id);

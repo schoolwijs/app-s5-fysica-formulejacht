@@ -55,7 +55,7 @@ test('ook met een oude bewaarde keuze start het scherm leeg; dan eerst het voorb
   for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'false');
   await choose(page, 'energie');
   await expect(page.locator('.problem .pill')).toHaveText('Voorbeeld');
-  expect(await headings(page)).toEqual(['Kracht en beweging', 'Drijven']);
+  expect(await headings(page)).toEqual(['Kracht en beweging']); // de Archimedeskracht hoort bij statica
   await followTips(page, { click: false });
   await page.locator('#next').click();
   await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 6');

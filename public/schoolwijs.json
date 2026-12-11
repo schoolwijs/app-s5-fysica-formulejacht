@@ -14,6 +14,7 @@
     "beweging": { "label": "Beweging: EVRB en horizontale worp", "goals": ["so3:11-01-07", "so3:doorstroom-06-36"] },
     "krachten": { "label": "Krachten: wetten van Newton", "goals": ["so3:11-01-06", "so3:doorstroom-06-36"] },
     "cirkelbeweging": { "label": "Eenparige cirkelbeweging", "goals": ["so3:11-01-08", "so3:doorstroom-06-36"] },
+    "statica": { "label": "Statica: krachtmoment, hefboom en archimedeskracht", "goals": ["so3:11-01-05", "so3:doorstroom-06-36"] },
     "gravitatie": { "label": "Gravitatie: kracht en veld", "goals": ["so3:11-01-13", "so3:doorstroom-06-36"] },
     "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03", "so3:doorstroom-06-36"] },
     "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09", "so3:doorstroom-06-36"] },

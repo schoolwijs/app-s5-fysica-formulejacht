@@ -17,10 +17,10 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('48 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(48);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(48);
-    const groups = new Set([...SKILLS.map((t) => t.id), 'drijven']);
+  it('50 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(50);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(50);
+    const groups = new Set(SKILLS.map((t) => t.id));
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
     expect(formula('einstein').src).toBe('E = m*c^2');
@@ -38,13 +38,14 @@ describe('formules en symbolen', () => {
     expect(formula('hooke').name).toBe('Veerkracht (wet van Hooke)');
   });
 
-  it('6 onderwerpen en 8 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
+  it('6 onderwerpen en 9 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
     expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Golven']);
     expect(SKILLS.map((s) => [s.id, s.category, s.goals])).toEqual([
       ['beweging', 'kracht-beweging', ['so3:11-01-07', 'so3:doorstroom-06-36']],
       ['krachten', 'kracht-beweging', ['so3:11-01-06', 'so3:doorstroom-06-36']],
       ['cirkelbeweging', 'kracht-beweging', ['so3:11-01-08', 'so3:doorstroom-06-36']],
+      ['statica', 'kracht-beweging', ['so3:11-01-05', 'so3:doorstroom-06-36']],
       ['gravitatie', 'gravitatie', ['so3:11-01-13', 'so3:doorstroom-06-36']],
       ['energie', 'energie', ['so3:11-01-03', 'so3:doorstroom-06-36']],
       ['coulomb', 'coulomb', ['so3:11-01-09', 'so3:doorstroom-06-36']],
@@ -60,22 +61,23 @@ describe('formules en symbolen', () => {
     expect(formulasFor(['golven'])).toEqual(['golf', 'golfgetal', 'intensiteit', 'intensiteit-bol', 'frequentie', 'erb']);
     expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'rendement', 'fz', 'wrijving', 'hooke']);
     const kb = formulasFor(['kracht-beweging']);
-    expect(kb).toHaveLength(17);
-    expect(kb).not.toContain('archimedes');
+    expect(kb).toHaveLength(20);
+    expect(kb).toContain('archimedes'); // statica
     const two = formulasFor(['golven', 'kracht-beweging']);
     expect(new Set(two).size).toBe(two.length);
-    expect(two.slice(0, 17)).toEqual(kb); // in de volgorde van de onderwerpen, niet van de keuze
+    expect(two.slice(0, 20)).toEqual(kb); // in de volgorde van de onderwerpen, niet van de keuze
     for (const c of CATEGORIES) for (const id of formulasFor([c.id])) expect(() => formula(id), `${c.id}: ${id}`).not.toThrow();
-    // Elke formule (behalve die van de boot) hoort bij minstens één onderwerp.
+    // Elke formule hoort bij minstens één onderwerp.
     const all = new Set(formulasFor(CATEGORIES.map((c) => c.id)));
-    for (const f of FORMULAS) if (f.group !== 'drijven') expect(all.has(f.id), f.id).toBe(true);
+    for (const f of FORMULAS) expect(all.has(f.id), f.id).toBe(true);
   });
 
   it('extra formules (de boot): achteraan, onder hun eigen kop', () => {
     expect(formulasFor(['golven'], ['archimedes'])).toEqual([...formulasFor(['golven']), 'archimedes']);
     expect(formulasFor(['kracht-beweging'], ['erb'])).toEqual(formulasFor(['kracht-beweging']));
-    const l = listFor(['kracht-beweging'], ['archimedes']);
-    expect(l.map((g) => g.label)).toEqual(['Kracht en beweging', 'Drijven']);
+    expect(listFor(['kracht-beweging'], ['archimedes']).map((g) => g.label)).toEqual(['Kracht en beweging']);
+    const l = listFor(['golven'], ['archimedes']);
+    expect(l.map((g) => g.label)).toEqual(['Golven', 'Statica']);
     expect(l[1].formulas.map((f) => f.id)).toEqual(['archimedes']);
     expect(listFor(['kracht-beweging'], ['erb']).map((g) => g.label)).toEqual(['Kracht en beweging']);
   });

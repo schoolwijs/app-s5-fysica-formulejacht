@@ -233,6 +233,66 @@ export const TEMPLATES: Template[] = [
     traps: [TRAP_FZ_RES],
   },
 
+  // ---------- Statica (11.01.05) ----------
+  {
+    id: 'moersleutel', theme: 'statica', level: 1, title: 'De moersleutel',
+    text: 'Je draait een moer los met een moersleutel van {r} lang. Je duwt loodrecht op het uiteinde met een kracht van {F}. Hoe groot is het krachtmoment?',
+    givens: [range('r', 'lengte van de moersleutel', 0.15, 0.4, 0.01), range('F', 'kracht', 50, 300, 10)],
+    asked: 'Mmom', askedLabel: 'krachtmoment',
+    truth: (v) => ({ Mmom: v.F * v.r, ...v }),
+  },
+  {
+    id: 'wip', theme: 'statica', level: 1, title: 'De wip',
+    text: 'Een kind dat {F_1} weegt, zit op een wip, {r_1} van het draaipunt. Aan de andere kant zit een kind dat {F_2} weegt. Hoe ver van het draaipunt moet dat kind zitten, zodat de wip in evenwicht is?',
+    givens: [range('F_1', 'gewicht van het eerste kind', 250, 400, 10), range('r_1', 'afstand van het eerste kind', 1, 2, 0.1), range('F_2', 'gewicht van het tweede kind', 300, 500, 10)],
+    asked: 'r_2', askedLabel: 'afstand tot het draaipunt',
+    truth: (v) => ({ r_2: (v.F_1 * v.r_1) / v.F_2, ...v }),
+  },
+  {
+    id: 'kruiwagen', theme: 'statica', level: 1, title: 'De kruiwagen',
+    text: 'In een kruiwagen ligt een lading die {F_2} weegt, {r_2} van de as van het wiel. Je tilt de handvatten op, {r_1} van de as. Hoe groot is de kracht die je uitoefent?',
+    givens: [range('F_2', 'gewicht van de lading', 400, 1000, 20), range('r_2', 'afstand van de lading tot de as', 0.3, 0.6, 0.05), range('r_1', 'afstand van de handvatten tot de as', 1.2, 1.6, 0.05)],
+    asked: 'F_1', askedLabel: 'kracht op de handvatten',
+    truth: (v) => ({ F_1: (v.F_2 * v.r_2) / v.r_1, ...v }),
+  },
+  {
+    id: 'kruiwagen-zand', theme: 'statica', level: 2, title: 'Zand in de kruiwagen',
+    text: 'In een kruiwagen ligt {m} zand, {r_2} van de as van het wiel. Je tilt de handvatten op, {r_1} van de as. Hoe groot is de kracht die je uitoefent?',
+    givens: [range('m', 'massa van het zand', 40, 100, 5), range('r_2', 'afstand van het zand tot de as', 0.3, 0.6, 0.05), range('r_1', 'afstand van de handvatten tot de as', 1.2, 1.6, 0.05), g],
+    asked: 'F_1', askedLabel: 'kracht op de handvatten',
+    truth: (v) => {
+      const F = v.m * v.g;
+      return { F_z: F, F_2: F, F_1: (F * v.r_2) / v.r_1, ...v };
+    },
+  },
+  {
+    id: 'uithangbord', theme: 'statica', level: 2, title: 'Het uithangbord',
+    text: 'Een uithangbord van {m} hangt aan het uiteinde van een horizontale arm, {r} van de muur. Hoe groot is het krachtmoment van het gewicht van het bord ten opzichte van de muur?',
+    givens: [range('m', 'massa van het bord', 5, 30, 1), range('r', 'lengte van de arm', 0.5, 1.5, 0.1), g],
+    asked: 'Mmom', askedLabel: 'krachtmoment',
+    truth: (v) => {
+      const F = v.m * v.g;
+      return { F_z: F, F, Mmom: F * v.r, ...v };
+    },
+  },
+  {
+    id: 'steen-onder-water', theme: 'statica', level: 1, title: 'De steen onder water',
+    text: 'Een steen met een volume van {V} ligt op de bodem van een vijver. Water heeft een dichtheid van {rho}. Hoe groot is de archimedeskracht op de steen?',
+    givens: [range('V', 'volume van de steen', 0.001, 0.01, 0.0005), fixed('rho', 'dichtheid van water', 1000), g],
+    asked: 'F_A', askedLabel: 'archimedeskracht',
+    truth: (v) => ({ F_A: v.rho * v.V * v.g, ...v }),
+  },
+  {
+    id: 'ponton', theme: 'statica', level: 2, title: 'Het ponton',
+    text: 'Een ponton met zijn lading drijft op een rivier en verplaatst {V} water. Water heeft een dichtheid van {rho}. Hoe groot is de massa van het ponton met zijn lading?',
+    givens: [range('V', 'verplaatst volume', 2, 8, 0.5), fixed('rho', 'dichtheid van water', 1000), g],
+    asked: 'm', askedLabel: 'massa',
+    truth: (v) => {
+      const F = v.rho * v.V * v.g;
+      return { F_A: F, F_z: F, m: v.rho * v.V, ...v };
+    },
+  },
+
   // ---------- Cirkelbeweging (11.01.08) ----------
   {
     id: 'draaimolen', theme: 'cirkelbeweging', level: 1, title: 'De draaimolen',

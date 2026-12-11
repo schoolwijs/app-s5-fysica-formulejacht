@@ -95,6 +95,12 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   lambda: { base: 'λ', label: 'golflengte', unit: 'm', dim: LEN },
   kgolf: { base: 'k', label: 'golfgetal', unit: 'rad/m', dim: [0, -1, 0, 0, 0, 0] },
   Igolf: { base: 'I', label: 'intensiteit', unit: 'W/m²', dim: [1, 0, -3, 0, 0, 0] },
+  // Statica: M staat ook voor de massa van een hemellichaam, intern zijn het andere grootheden.
+  Mmom: { base: 'M', label: 'krachtmoment', unit: 'N·m', dim: J },
+  F_1: force('1', 'eerste kracht'),
+  F_2: force('2', 'tweede kracht'),
+  r_1: { base: 'r', sub: '1', label: 'arm van de eerste kracht', unit: 'm', dim: LEN },
+  r_2: { base: 'r', sub: '2', label: 'arm van de tweede kracht', unit: 'm', dim: LEN },
   // Rendement
   eta: { base: 'η', label: 'rendement', unit: '', dim: NONE },
   E_nut: energy('nuttig', 'nuttige energie'),

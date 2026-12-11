@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../content/draw';
-import { CATEGORIES, type CategoryId, categoryOf } from '../content/formulas';
+import { CATEGORIES, type CategoryId, categoryOf, SKILLS } from '../content/formulas';
 import { template } from '../content/problems';
 import { planSeries, type QueueItem, requeue } from './series';
 
@@ -60,7 +60,7 @@ describe('reeks', () => {
       }
       for (const x of planSeries(ALL_CATS, 4, [], mulberry32(s))) in4.add(catOf(x));
     }
-    expect([...skills].sort()).toEqual(['beweging', 'cirkelbeweging', 'coulomb', 'elektromagnetisme', 'energie', 'golven', 'gravitatie', 'krachten']);
+    expect([...skills].sort()).toEqual(SKILLS.map((x) => x.id).sort());
     for (const c of ALL_CATS) expect(levels.get(c)!.size, c).toBeGreaterThan(1);
     expect(golven.size).toBeGreaterThan(1);
     expect([...in4].sort()).toEqual([...ALL_CATS].sort());
@@ -80,7 +80,11 @@ describe('reeks', () => {
       // Hoogstens floor(6/3) = 2, enkel uit de gekozen onderwerpen, nooit als eerste
       // (staat de enige plaats met die vaardigheid vooraan, dan komt het de volgende keer terug).
       const again = q.map((x, i) => ({ ...x, i })).filter((x) => x.again);
-      expect(again.length).toBeGreaterThanOrEqual(1);
+      // Is er een plaats ≥ 1 met de vaardigheid van een bewaard sjabloon, dan komt het terug.
+      for (const id of ['kist-versnelling', 'slinger']) {
+        const sk = template(id).theme;
+        if (q.some((x, i) => i >= 1 && skillOf(x) === sk)) expect(again.map((x) => x.id), `${s}: ${id}`).toContain(id);
+      }
       for (const x of again) {
         expect(['kist-versnelling', 'slinger']).toContain(x.id);
         expect(x.i).toBeGreaterThanOrEqual(1);

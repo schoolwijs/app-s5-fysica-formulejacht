@@ -3,7 +3,7 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
 export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
@@ -20,6 +20,7 @@ export const SKILLS: Skill[] = [
   { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: et('07') },
   { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: et('06') },
   { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: et('08') },
+  { id: 'statica', label: 'Statica', category: 'kracht-beweging', goals: et('05') },
   { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: et('13') },
   { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
   { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
@@ -37,7 +38,7 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'ERB, EVRB, vrije val, worp, ECB, Newton', borrow: [] },
+  { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'EVRB, worp, Newton, ECB, evenwicht', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
@@ -48,7 +49,7 @@ export const CATEGORIES: Category[] = [
 export interface Formula {
   id: string;
   name: string;
-  group: SkillId | 'drijven';
+  group: SkillId;
   src: string;
 }
 
@@ -72,6 +73,9 @@ export const FORMULAS: Formula[] = [
   f('cirkelbeweging', 'ac', 'Centripetale versnelling', 'a_c = v^2/r'),
   f('cirkelbeweging', 'fc', 'Centripetale kracht', 'F_c = m*v^2/r'),
   f('cirkelbeweging', 'frequentie', 'Frequentie', 'f = 1/T'),
+  f('statica', 'moment', 'Krachtmoment', 'Mmom = F*r'),
+  f('statica', 'hefboom', 'Hefboomwet', 'F_1*r_1 = F_2*r_2'),
+  f('statica', 'archimedes', 'Archimedeskracht', 'F_A = rho*V*g'),
   f('gravitatie', 'gravitatiewet', 'Gravitatiekracht (gravitatiewet van Newton)', 'F_g = G*m*M/r^2'),
   f('gravitatie', 'gveld-def', 'Gravitatieveldsterkte', 'g = F_g/m'),
   f('gravitatie', 'gveld', 'Gravitatieveld van een hemellichaam', 'g = G*M/r^2'),
@@ -102,7 +106,6 @@ export const FORMULAS: Formula[] = [
   f('golven', 'golfgetal', 'Golfgetal', 'kgolf = 2*pi/lambda'),
   f('golven', 'intensiteit', 'Intensiteit', 'Igolf = P/A'),
   f('golven', 'intensiteit-bol', 'Intensiteit van een puntbron', 'Igolf = P/(4*pi*r^2)'),
-  f('drijven', 'archimedes', 'Archimedeskracht', 'F_A = rho*V*g'),
 ];
 
 const BY_ID = new Map(FORMULAS.map((x) => [x.id, x]));
@@ -123,7 +126,7 @@ export function categoryOf(skill: string): CategoryId {
 }
 
 /** De eigen formules van een onderwerp: die van zijn vaardigheden, in lijstvolgorde. */
-const own = (c: CategoryId) => FORMULAS.filter((x) => x.group !== 'drijven' && categoryOf(x.group) === c).map((x) => x.id);
+const own = (c: CategoryId) => FORMULAS.filter((x) => categoryOf(x.group) === c).map((x) => x.id);
 
 /**
  * De zichtbare formules bij deze onderwerpen: per onderwerp (in vaste volgorde) de eigen, dan de geleende,
@@ -140,8 +143,6 @@ export function formulasFor(cats: readonly string[], extra: readonly string[] = 
 }
 
 export interface ListGroup { id: string; label: string; formulas: Formula[] }
-
-const GROUP_LABEL: Record<string, string> = { drijven: 'Drijven' };
 
 /**
  * De formulelijst: een kop per gekozen onderwerp, elke formule onder het eerste onderwerp dat ze toont.
@@ -161,7 +162,7 @@ export function listFor(cats: readonly string[], extra: readonly string[] = []):
     shown.add(id);
     const f = formula(id);
     let g = out.find((x) => x.id === f.group);
-    if (!g) out.push((g = { id: f.group, label: GROUP_LABEL[f.group] ?? SKILL_BY_ID.get(f.group as SkillId)?.label ?? f.group, formulas: [] }));
+    if (!g) out.push((g = { id: f.group, label: SKILL_BY_ID.get(f.group)?.label ?? f.group, formulas: [] }));
     g.formulas.push(f);
   }
   return out;

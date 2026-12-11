@@ -7,9 +7,9 @@ import { SYMBOLS } from './symbols';
 const ALL = [...TEMPLATES, GUIDE];
 
 describe('sjablonen', () => {
-  it('76 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
-    expect(TEMPLATES.length).toBe(76);
-    expect(new Set(ALL.map((t) => t.id)).size).toBe(77);
+  it('83 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
+    expect(TEMPLATES.length).toBe(83);
+    expect(new Set(ALL.map((t) => t.id)).size).toBe(84);
     for (const sk of SKILLS) expect(TEMPLATES.filter((t) => t.theme === sk.id).length, sk.id).toBeGreaterThanOrEqual(5);
     // Elk nieuw onderwerp heeft vraagstukken van meer dan één niveau.
     for (const sk of ['coulomb', 'elektromagnetisme', 'golven'])
@@ -27,7 +27,7 @@ describe('sjablonen', () => {
     expect(formulasOf(template('kar'))).toEqual(formulasFor(['kracht-beweging']));
     expect(formulasOf(template('aarde-maan'))).toEqual(formulasFor(['gravitatie']));
     expect(formulasOf(template('arbeid'))).toEqual(formulasFor(['energie']));
-    expect(formulasOf(GUIDE)).toEqual([...formulasFor(['kracht-beweging']), 'archimedes']);
+    expect(formulasOf(GUIDE)).toEqual(formulasFor(['kracht-beweging'])); // de Archimedeskracht hoort bij statica
   });
 
   it('gegevens en gevraagde zijn symbolen; het gevraagde is geen gegeven; elke {plaats} in de tekst is een gegeven', () => {
