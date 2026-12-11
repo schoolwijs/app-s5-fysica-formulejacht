@@ -552,8 +552,11 @@ html[data-sw-reduced-motion]:not([data-sw-reduced-motion='false']) *::after { an
   .cat::after { top: 0.55rem; right: 0.55rem; }
   .cat-about { font-size: 0.75rem; }
 }
-/* Gsm: één kolom, zodat lange namen (Elektromagnetisme) en hun omschrijving op één regel passen. */
+/* Gsm: één kolom, zodat lange namen (Elektromagnetisme) en hun omschrijving op één regel passen. Compact, zodat de
+   negen onderwerpen, Start en de versie samen in beeld passen; een tegel blijft hoger dan 44px (aantikken). */
 @media (max-width: 499px) {
-  .cat-grid { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-  .cat { min-height: 3.3rem; padding: 0.45rem 2.2rem 0.5rem 0.75rem; gap: 0.05rem; }
+  .cat-grid { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .cat { min-height: 2.9rem; padding: 0.35rem 2.2rem 0.4rem 0.75rem; gap: 0.05rem; }
+  .cat::after { top: 0.45rem; }
+  .version { margin-top: 0.4rem; }
 }
