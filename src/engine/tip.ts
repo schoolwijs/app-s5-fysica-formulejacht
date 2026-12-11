@@ -352,3 +352,21 @@ export function tipAction(t: Tip): Action | null {
       return null;
   }
 }
+
+/**
+ * Het blad na elke stap die de Tip aanwijst, tot hij "Reken uit" zegt; null als hij daar niet geraakt
+ * (een foute of overbodige regel op het blad, of meer dan `max` stappen). Voor Verkennen: een vraagstuk dat al opgelost is.
+ */
+export function solution(sheet: Sheet, input: TipInput, mkId: () => string, max = 40): Sheet | null {
+  let s = sheet;
+  for (let i = 0; i < max; i++) {
+    const t = tip(s, input);
+    if (t.k === 'compute') return s;
+    const a = tipAction(t);
+    if (!a) return null;
+    const r = apply(s, a, mkId);
+    if (isRefusal(r)) return null;
+    s = r.sheet;
+  }
+  return null;
+}

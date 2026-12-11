@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "formulejacht-fysica",
   "title": "Formulejacht: fysica",
-  "summary": "Los fysicavraagstukken op door formules in elkaar te pluggen en om te vormen. Kracht en beweging, gravitatie, energie, Coulomb, elektromagnetisme en golven.",
+  "summary": "Los fysicavraagstukken op door formules in elkaar te pluggen en om te vormen: mechanica, energie, warmte, elektriciteit, magnetisme, golven en kernfysica.",
   "cover": "cover.svg",
   "languages": ["nl"],
   "grades": ["s5", "s6"],
@@ -11,14 +11,20 @@
   "modes": ["learner", "classroom"],
   "uses": ["storage"],
   "skills": {
-    "beweging": { "label": "Beweging: EVRB en horizontale worp", "goals": ["so3:11-01-07"] },
-    "krachten": { "label": "Krachten: wetten van Newton", "goals": ["so3:11-01-06"] },
-    "cirkelbeweging": { "label": "Eenparige cirkelbeweging", "goals": ["so3:11-01-08"] },
-    "gravitatie": { "label": "Gravitatie", "goals": ["so3:11-01-13"] },
-    "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03"] },
-    "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09"] },
-    "elektromagnetisme": { "label": "Elektromagnetisme: lorentzkracht, magneetveld en inductie", "goals": ["so3:11-01-11", "so3:11-01-12"] },
-    "golven": { "label": "Golven: golflengte, frequentie en golfsnelheid", "goals": ["so3:11-01-17"] }
+    "beweging": { "label": "Beweging: EVRB en horizontale worp", "goals": ["so3:11-01-07", "so3:doorstroom-06-36"] },
+    "krachten": { "label": "Krachten: wetten van Newton", "goals": ["so3:11-01-06", "so3:doorstroom-06-36"] },
+    "cirkelbeweging": { "label": "Eenparige cirkelbeweging", "goals": ["so3:11-01-08", "so3:doorstroom-06-36"] },
+    "statica": { "label": "Statica: krachtmoment, hefboom en archimedeskracht", "goals": ["so3:11-01-05", "so3:doorstroom-06-36"] },
+    "gravitatie": { "label": "Gravitatie: kracht en veld", "goals": ["so3:11-01-13", "so3:doorstroom-06-36"] },
+    "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03", "so3:doorstroom-06-36"] },
+    "gassen": { "label": "Gassen: ideale gaswet, algemene gaswet en druk", "goals": ["so3:11-01-01", "so3:doorstroom-06-36"] },
+    "warmte": { "label": "Warmte: opwarmen, faseovergang en warmtebalans", "goals": ["so3:11-01-02", "so3:doorstroom-06-36"] },
+    "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09", "so3:doorstroom-06-36"] },
+    "kringen": { "label": "Elektrische kringen: wet van Ohm, serie en parallel, vermogen", "goals": ["so3:11-01-10", "so3:doorstroom-06-36"] },
+    "elektromagnetisme": { "label": "Elektromagnetisme: lorentzkracht, magneetveld en inductie", "goals": ["so3:11-01-11", "so3:11-01-12", "so3:doorstroom-06-36"] },
+    "trillingen": { "label": "Trillingen: massa-veersysteem, slinger en amplitude", "goals": ["so3:11-01-16", "so3:doorstroom-06-36"] },
+    "golven": { "label": "Golven: golflengte, frequentie, golfgetal en intensiteit", "goals": ["so3:11-01-17", "so3:doorstroom-06-36"] },
+    "radioactiviteit": { "label": "Radioactiviteit: activiteit, halveringstijd en dosis", "goals": ["so3:11-01-20", "so3:doorstroom-06-36"] }
   },
   "errorTypes": { "verkeerde-formule": "Formule die niet bij de situatie past" },
   "milestones": {
@@ -31,9 +37,9 @@
     "themes": { "type": "multi", "label": "Welke onderwerpen?", "minItems": 1,
       "options": [
         { "value": "kracht-beweging", "label": "Kracht en beweging" }, { "value": "gravitatie", "label": "Gravitatie" },
-        { "value": "energie", "label": "Energie" }, { "value": "coulomb", "label": "Coulomb" },
-        { "value": "elektromagnetisme", "label": "Elektromagnetisme" }, { "value": "golven", "label": "Golven" }],
-      "default": ["kracht-beweging", "gravitatie", "energie", "coulomb", "elektromagnetisme", "golven"] },
+        { "value": "energie", "label": "Energie" }, { "value": "warmte", "label": "Warmte en gassen" }, { "value": "coulomb", "label": "Coulomb" }, { "value": "kringen", "label": "Elektrische kringen" },
+        { "value": "elektromagnetisme", "label": "Elektromagnetisme" }, { "value": "golven", "label": "Trillingen en golven" }, { "value": "kernfysica", "label": "Kernfysica" }],
+      "default": ["kracht-beweging", "gravitatie", "energie", "warmte", "coulomb", "kringen", "elektromagnetisme", "golven", "kernfysica"] },
     "count": { "type": "integer", "label": "Aantal vraagstukken", "min": 4, "max": 12, "default": 6 }
   },
   "source": { "repo": "https://github.com/schoolwijs/app-s5-fysica-formulejacht" }

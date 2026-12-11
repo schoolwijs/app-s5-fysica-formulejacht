@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../content/draw';
-import { CATEGORIES, type CategoryId, categoryOf } from '../content/formulas';
+import { CATEGORIES, type CategoryId, categoryOf, SKILLS } from '../content/formulas';
 import { template } from '../content/problems';
 import { planSeries, type QueueItem, requeue } from './series';
 
@@ -10,19 +10,20 @@ const catOf = (x: QueueItem) => categoryOf(template(x.id).theme);
 const skillOf = (x: QueueItem) => template(x.id).theme;
 
 describe('reeks', () => {
-  it('6 vraagstukken over alle onderwerpen: eerst niveau 1, elk onderwerp één keer, nooit twee gelijke na elkaar', () => {
+  it('evenveel vraagstukken als onderwerpen: eerst niveau 1, elk onderwerp één keer, nooit twee gelijke na elkaar', () => {
+    const n = ALL_CATS.length;
     for (let s = 1; s <= 20; s++) {
-      const q = planSeries(ALL_CATS, 6, [], mulberry32(s));
-      expect(q.length).toBe(6);
+      const q = planSeries(ALL_CATS, n, [], mulberry32(s));
+      expect(q.length).toBe(n);
       expect(template(q[0].id).level).toBe(1);
       // Elk onderwerp één keer, om beurten in vaste volgorde (vanaf een willekeurig onderwerp).
       expect([...q.map(catOf)].sort()).toEqual([...ALL_CATS].sort());
       const i0 = ALL_CATS.indexOf(catOf(q[0]));
-      expect(q.map(catOf)).toEqual(ALL_CATS.map((_, i) => ALL_CATS[(i0 + i) % 6]));
+      expect(q.map(catOf)).toEqual(ALL_CATS.map((_, i) => ALL_CATS[(i0 + i) % n]));
       expect(noRepeats(q)).toBe(true);
       expect(q.every((x) => !x.again)).toBe(true);
       // Van makkelijk naar moeilijker: het laatste is minstens zo moeilijk als het eerste.
-      expect(template(q[5].id).level).toBeGreaterThanOrEqual(template(q[0].id).level);
+      expect(template(q[n - 1].id).level).toBeGreaterThanOrEqual(template(q[0].id).level);
     }
   });
 
@@ -40,7 +41,7 @@ describe('reeks', () => {
     for (let s = 1; s <= 20; s++) {
       expect(new Set(planSeries(['kracht-beweging'], 6, [], mulberry32(s)).slice(0, 3).map(skillOf)).size).toBe(3);
       const q = planSeries(['kracht-beweging', 'golven'], 6, [], mulberry32(s));
-      const kb = q.map(skillOf).filter((x) => x !== 'golven');
+      const kb = q.filter((x) => catOf(x) === 'kracht-beweging').map(skillOf);
       expect(kb).toHaveLength(3);
       expect(new Set(kb).size).toBe(3);
     }
@@ -60,7 +61,7 @@ describe('reeks', () => {
       }
       for (const x of planSeries(ALL_CATS, 4, [], mulberry32(s))) in4.add(catOf(x));
     }
-    expect([...skills].sort()).toEqual(['beweging', 'cirkelbeweging', 'coulomb', 'elektromagnetisme', 'energie', 'golven', 'gravitatie', 'krachten']);
+    expect([...skills].sort()).toEqual(SKILLS.map((x) => x.id).sort());
     for (const c of ALL_CATS) expect(levels.get(c)!.size, c).toBeGreaterThan(1);
     expect(golven.size).toBeGreaterThan(1);
     expect([...in4].sort()).toEqual([...ALL_CATS].sort());
@@ -80,7 +81,11 @@ describe('reeks', () => {
       // Hoogstens floor(6/3) = 2, enkel uit de gekozen onderwerpen, nooit als eerste
       // (staat de enige plaats met die vaardigheid vooraan, dan komt het de volgende keer terug).
       const again = q.map((x, i) => ({ ...x, i })).filter((x) => x.again);
-      expect(again.length).toBeGreaterThanOrEqual(1);
+      // Is er een plaats ≥ 1 met de vaardigheid van een bewaard sjabloon, dan komt het terug.
+      for (const id of ['kist-versnelling', 'slinger']) {
+        const sk = template(id).theme;
+        if (q.some((x, i) => i >= 1 && skillOf(x) === sk)) expect(again.map((x) => x.id), `${s}: ${id}`).toContain(id);
+      }
       for (const x of again) {
         expect(['kist-versnelling', 'slinger']).toContain(x.id);
         expect(x.i).toBeGreaterThanOrEqual(1);

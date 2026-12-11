@@ -7,6 +7,15 @@ import type { AnswerInput, MilestoneId } from './game/session';
 
 export interface Saved { guideDone: boolean; again: string[] }
 
+/** Verkennen (llms.txt 3.7): een leerkracht die de app probeert, springt meteen naar een deel ervan. */
+export type ExploreValue = string | number;
+export interface ExploreOption { value: ExploreValue; label: string }
+/** `value`: wat de app nu toont; zonder `value` toont ze niets uit deze dimensie (het keuzescherm). */
+export interface ExploreDimension { id: string; label: string; options: ExploreOption[]; value?: ExploreValue }
+export interface ExploreOffer { dimensions: ExploreDimension[]; again?: string }
+/** Wat de leerkracht koos: een waarde per dimensie, en `again` voor een nieuw vraagstuk met dezelfde waarden. */
+export interface ExploreChoice { values: Record<string, ExploreValue>; again: boolean }
+
 export interface Sw {
   mode: 'learner' | 'classroom' | 'preview' | 'assign' | 'guest' | 'standalone';
   /** Bij een opdracht kiest de leerkracht de onderwerpen; anders kiest de leerling. */
@@ -24,6 +33,10 @@ export interface Sw {
   complete(score: number, max: number): Promise<void>; // wacht eerst op alle lopende sends
   load(): Promise<Saved>;
   save(s: Saved): void;
+  /** Verkennen: wat er te kiezen valt en wat de app nu toont. Elk aanbod vervangt het vorige. */
+  offer(o: ExploreOffer): void;
+  /** Verkennen: de leerkracht koos. De speler toont Verkennen enkel in preview; elders komt er geen keuze. */
+  onExplore(go: (c: ExploreChoice) => void): void;
 }
 
 const KEY = 'formulejacht.v1';
@@ -40,6 +53,8 @@ interface Session {
     complete(r: { score: number; max: number }): Promise<unknown>;
   };
   storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> };
+  on(event: 'explore', handler: (e: unknown) => void): () => void;
+  explore: { offer(o: ExploreOffer): void };
 }
 
 /** Enkel gekende onderwerpen, in vaste volgorde; alle als er geen geldig bij is. */
@@ -60,6 +75,16 @@ function savedFrom(x: unknown): Saved {
     guideDone: o.guideDone === true,
     again: Array.isArray(o.again) ? o.again.filter((s): s is string => typeof s === 'string') : [],
   };
+}
+
+/** Een keuze uit Verkennen, met enkel waarden die een tekst of een getal zijn; null als het geen keuze is. */
+function choiceFrom(x: unknown): ExploreChoice | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as { values?: unknown; again?: unknown };
+  const values: Record<string, ExploreValue> = {};
+  if (o.values && typeof o.values === 'object' && !Array.isArray(o.values))
+    for (const [k, v] of Object.entries(o.values)) if (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))) values[k] = v;
+  return { values, again: o.again === true };
 }
 
 function paramsFrom(search: string): Sw['params'] {
@@ -95,6 +120,8 @@ function standalone(search: string): Sw {
     save(s) {
       mem = structuredClone(s);
     },
+    offer() {},
+    onExplore() {},
   };
 }
 
@@ -156,5 +183,13 @@ export async function connect(win?: Window & { Schoolwijs?: unknown }): Promise<
       }
     },
     save: (saved) => send(() => s.storage.set(KEY, saved)),
+    offer: (o) => fire(() => s.explore.offer(o)),
+    onExplore: (go) =>
+      fire(() =>
+        s.on('explore', (e) => {
+          const c = choiceFrom(e);
+          if (c) go(c);
+        }),
+      ),
   };
 }

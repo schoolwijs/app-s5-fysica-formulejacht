@@ -171,7 +171,7 @@ test('voorbeeld: Overslaan gaat meteen naar de reeks, en het voorbeeld komt niet
   await expect(page.locator('#skip')).toBeHidden();
   // De knop is weg: de focus staat op het vraagstuk.
   await expect(page.locator('#problem h1')).toBeFocused();
-  expect(await page.locator('#list .theme').allTextContents()).toEqual(['Golven']);
+  expect(await page.locator('#list .theme').allTextContents()).toEqual(['Trillingen en golven']);
   // Bewaard: de volgende keer geen voorbeeld. Geen bewijs voor het voorbeeld.
   expect((await callsOf(page, 'storage.set')).at(-1)![1]).toMatchObject({ guideDone: true });
   expect(await callsOf(page, 'answer')).toHaveLength(0);

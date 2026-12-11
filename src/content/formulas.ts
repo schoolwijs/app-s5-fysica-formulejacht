@@ -3,24 +3,34 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'gassen' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven' | 'radioactiviteit';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
-export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
+export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven' | 'kernfysica';
 
 export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
-// De doelen komen uit de doelencatalogus van Schoolwijs (https://www.schoolwijs.be/doelen/llms.txt):
-// de specifieke eindtermen uitgebreide fysica van de 3de graad.
+/** Lost fysische problemen op met en zonder formularium: wat de hele app oefent. */
+const FORMULARIUM = 'so3:doorstroom-06-36';
+/** Een specifieke eindterm van Uitgebreide fysica (3de graad), uit de doelencatalogus (https://www.schoolwijs.be/doelen/llms.txt). */
+const et = (nr: string) => [`so3:11-01-${nr}`, FORMULARIUM];
+
+// De doelen staan ook in public/schoolwijs.json (de test vergelijkt ze). Verzin geen codes: de upload weigert ze.
 export const SKILLS: Skill[] = [
-  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: ['so3:11-01-07'] },
-  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: ['so3:11-01-06'] },
-  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: ['so3:11-01-08'] },
-  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: ['so3:11-01-13'] },
-  { id: 'energie', label: 'Energie', category: 'energie', goals: ['so3:11-01-03'] },
-  { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: ['so3:11-01-09'] },
-  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12'] },
-  { id: 'golven', label: 'Golven', category: 'golven', goals: ['so3:11-01-17'] },
+  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: et('07') },
+  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: et('06') },
+  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: et('08') },
+  { id: 'statica', label: 'Statica', category: 'kracht-beweging', goals: et('05') },
+  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: et('13') },
+  { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
+  { id: 'gassen', label: 'Gassen', category: 'warmte', goals: et('01') },
+  { id: 'warmte', label: 'Warmte', category: 'warmte', goals: et('02') },
+  { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
+  { id: 'kringen', label: 'Elektrische kringen', category: 'kringen', goals: et('10') },
+  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
+  { id: 'trillingen', label: 'Trillingen', category: 'golven', goals: et('16') },
+  { id: 'golven', label: 'Golven', category: 'golven', goals: et('17') },
+  { id: 'radioactiviteit', label: 'Radioactiviteit', category: 'kernfysica', goals: et('20') },
 ];
 
 export interface Category {
@@ -33,64 +43,99 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'ERB, EVRB, vrije val, worp, ECB, Newton', borrow: [] },
+  { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'EVRB, worp, Newton, ECB, evenwicht', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
-  { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving'] },
-  { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, spanning', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
-  { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu'] },
-  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, v\u00a0=\u00a0λ·f', borrow: ['frequentie', 'erb'] },
+  { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
+  { id: 'warmte', label: 'Warmte en gassen', about: 'gaswet, druk, opwarmen, mengen', borrow: ['vermogen', 'fz'] },
+  { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
+  { id: 'kringen', label: 'Elektrische kringen', about: 'wet van Ohm, serie en parallel, vermogen', borrow: ['vermogen'] },
+  { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
+  { id: 'golven', label: 'Trillingen en golven', about: 'harmonische trilling, golflengte, intensiteit', borrow: ['frequentie', 'erb', 'hoeksnelheid', 'hooke', 'fz'] },
+  { id: 'kernfysica', label: 'Kernfysica', about: 'activiteit, halveringstijd, dosis', borrow: ['stofhoeveelheid'] },
 ];
 
 export interface Formula {
   id: string;
   name: string;
-  group: SkillId | 'drijven';
+  group: SkillId;
   src: string;
 }
 
 const f = (group: Formula['group'], id: string, name: string, src: string): Formula => ({ id, name, group, src });
 
 export const FORMULAS: Formula[] = [
-  f('beweging', 'erb', 'Eenparige beweging', 'v = Dx/Dt'),
+  f('beweging', 'erb', 'Snelheid bij een eenparige beweging', 'v = Dx/Dt'),
   f('beweging', 'evrb-v', 'Snelheid bij EVRB', 'v = v0 + a*Dt'),
   f('beweging', 'evrb-x', 'Verplaatsing bij EVRB', 'Dx = v0*Dt + a*Dt^2/2'),
-  f('beweging', 'evrb-tijdloos', 'Tijdloze formule', 'v^2 = v0^2 + 2*a*Dx'),
-  f('beweging', 'worp-x', 'Horizontale worp', 'Dx = v0*Dt'),
-  f('beweging', 'val', 'Vrije val', 'h = g*Dt^2/2'),
-  f('krachten', 'newton2', 'Tweede wet van Newton', 'F_res = m*a'),
+  f('beweging', 'evrb-tijdloos', 'Snelheid bij EVRB (tijdloze formule)', 'v^2 = v0^2 + 2*a*Dx'),
+  f('beweging', 'worp-x', 'Verplaatsing bij een horizontale worp', 'Dx = v0*Dt'),
+  f('beweging', 'val', 'Valhoogte bij een vrije val', 'h = g*Dt^2/2'),
+  f('krachten', 'newton2', 'Resulterende kracht (tweede wet van Newton)', 'F_res = m*a'),
   f('krachten', 'fz', 'Zwaartekracht', 'F_z = m*g'),
   f('krachten', 'wrijving', 'Wrijvingskracht', 'F_w = mu*F_N'),
-  f('krachten', 'resultante', 'Resulterende kracht', 'F_res = F_m - F_w'),
-  f('krachten', 'hooke', 'Wet van Hooke', 'F_v = k*u'),
-  f('cirkelbeweging', 'baansnelheid', 'Baansnelheid', 'v = 2*pi*r/T'),
+  f('krachten', 'resultante', 'Resulterende kracht met wrijving', 'F_res = F_m - F_w'),
+  f('krachten', 'hooke', 'Veerkracht (wet van Hooke)', 'F_v = k*u'),
+  f('cirkelbeweging', 'baansnelheid', 'Baansnelheid uit de omlooptijd', 'v = 2*pi*r/T'),
   f('cirkelbeweging', 'hoeksnelheid', 'Hoeksnelheid', 'omega = 2*pi/T'),
-  f('cirkelbeweging', 'v-omega', 'Baan- en hoeksnelheid', 'v = omega*r'),
+  f('cirkelbeweging', 'v-omega', 'Baansnelheid uit de hoeksnelheid', 'v = omega*r'),
   f('cirkelbeweging', 'ac', 'Centripetale versnelling', 'a_c = v^2/r'),
   f('cirkelbeweging', 'fc', 'Centripetale kracht', 'F_c = m*v^2/r'),
   f('cirkelbeweging', 'frequentie', 'Frequentie', 'f = 1/T'),
-  f('gravitatie', 'gravitatiewet', 'Gravitatiewet', 'F_g = G*m*M/r^2'),
-  f('gravitatie', 'gveld', 'Gravitatieveld', 'g = G*M/r^2'),
+  f('statica', 'moment', 'Krachtmoment', 'Mmom = F*r'),
+  f('statica', 'hefboom', 'Hefboomwet', 'F_1*r_1 = F_2*r_2'),
+  f('statica', 'archimedes', 'Archimedeskracht', 'F_A = rho*V*g'),
+  f('gravitatie', 'gravitatiewet', 'Gravitatiekracht (gravitatiewet van Newton)', 'F_g = G*m*M/r^2'),
+  f('gravitatie', 'gveld-def', 'Gravitatieveldsterkte', 'g = F_g/m'),
+  f('gravitatie', 'gveld', 'Gravitatieveld van een hemellichaam', 'g = G*M/r^2'),
   f('energie', 'ek', 'Kinetische energie', 'E_k = m*v^2/2'),
   f('energie', 'ep', 'Potentiële energie', 'E_p = m*g*h'),
   f('energie', 'eel', 'Elastische energie', 'E_el = k*u^2/2'),
   f('energie', 'arbeid', 'Arbeid', 'W = F*Dx'),
   f('energie', 'vermogen', 'Vermogen', 'P = W/Dt'),
-  f('energie', 'vermogen-v', 'Vermogen en snelheid', 'P = F*v'),
-  f('energie', 'einstein', 'Massa en energie', 'E = m*c^2'),
-  f('coulomb', 'coulomb', 'Wet van Coulomb', 'F_e = kC*q1*q2/r^2'),
+  f('energie', 'vermogen-v', 'Vermogen uit kracht en snelheid', 'P = F*v'),
+  f('energie', 'einstein', 'Energie van een massa (formule van Einstein)', 'E = m*c^2'),
+  f('energie', 'rendement', 'Rendement', 'eta = E_nut/E_tot'),
+  f('gassen', 'gaswet', 'Ideale gaswet', 'p*V = n*Rgas*Tk'),
+  f('gassen', 'algemene-gaswet', 'Algemene gaswet', 'p_1*V_1/T_1 = p_2*V_2/T_2'),
+  f('gassen', 'druk', 'Druk', 'p = F/A'),
+  f('gassen', 'stofhoeveelheid', 'Stofhoeveelheid', 'n = m/Mmol'),
+  f('warmte', 'warmte', 'Warmte bij een temperatuursverandering', 'Qw = m*cw*DT'),
+  f('warmte', 'temperatuursverandering', 'Temperatuursverandering', 'DT = th_e - th_b'),
+  f('warmte', 'faseovergang', 'Warmte bij een faseovergang', 'Qw = m*L'),
+  f('warmte', 'warmtebalans', 'Warmtebalans bij mengen', 'm_1*c_1*(th_1 - th_e) = m_2*c_2*(th_e - th_2)'),
+  f('coulomb', 'coulomb', 'Elektrische kracht (wet van Coulomb)', 'F_e = kC*q1*q2/r^2'),
   f('coulomb', 'eveld', 'Elektrische veldsterkte', 'Eveld = F_e/q'),
-  f('coulomb', 'epunt', 'Veld van een puntlading', 'Eveld = kC*Q/r^2'),
-  f('coulomb', 'ud', 'Homogeen elektrisch veld', 'U = Eveld*d'),
+  f('coulomb', 'epunt', 'Elektrisch veld van een puntlading', 'Eveld = kC*Q/r^2'),
+  f('coulomb', 'ud', 'Spanning in een homogeen veld', 'U = Eveld*d'),
   f('coulomb', 'wqu', 'Arbeid van het elektrisch veld', 'W = q*U'),
+  f('coulomb', 'potentiaal', 'Potentiaal van een puntlading', 'Vpot = kC*Q/r'),
+  f('coulomb', 'spanning-ab', 'Spanning tussen twee punten', 'U = V_A - V_B'),
+  f('kringen', 'ohm', 'Spanning over een weerstand (wet van Ohm)', 'U = R*I'),
+  f('kringen', 'vermogen-ui', 'Elektrisch vermogen', 'P = U*I'),
+  f('kringen', 'joule', 'Vermogen van een weerstand (joule-effect)', 'P = R*I^2'),
+  f('kringen', 'serie', 'Vervangingsweerstand in serie', 'R_s = R_1 + R_2'),
+  f('kringen', 'parallel', 'Vervangingsweerstand in parallel', '1/R_p = 1/R_1 + 1/R_2'),
   f('elektromagnetisme', 'lorentz-draad', 'Lorentzkracht op een stroomdraad', 'F_L = B*I*l'),
   f('elektromagnetisme', 'lorentz-lading', 'Lorentzkracht op een lading', 'F_L = q*v*B'),
-  f('elektromagnetisme', 'bdraad', 'Veld van een rechte stroomdraad', 'B = mu0*I/(2*pi*r)'),
-  f('elektromagnetisme', 'bspoel', 'Veld in een spoel', 'B = mu0*N*I/l'),
+  f('elektromagnetisme', 'bdraad', 'Magneetveld van een rechte stroomdraad', 'B = mu0*I/(2*pi*r)'),
+  f('elektromagnetisme', 'bspoel', 'Magneetveld in een spoel', 'B = mu0*N*I/l'),
   f('elektromagnetisme', 'flux', 'Magnetische flux', 'Phi = B*A'),
-  f('elektromagnetisme', 'inductie', 'Inductiewet', 'eps = N*DPhi/Dt'),
+  f('elektromagnetisme', 'inductie', 'Inductiespanning (wet van Faraday)', 'eps = N*DPhi/Dt'),
   f('elektromagnetisme', 'transfo', 'Transformator', 'U_p/U_s = N_p/N_s'),
+  f('elektromagnetisme', 'wisselspanning', 'Topwaarde van de wisselspanning', 'eps_max = N*B*A*omega'),
+  f('trillingen', 'periode-veer', 'Periode van een massa-veersysteem', 'T = 2*pi*(m/k)^0.5'),
+  f('trillingen', 'periode-slinger', 'Periode van een slinger', 'T = 2*pi*(l/g)^0.5'),
+  f('trillingen', 'vmax', 'Maximale snelheid bij een harmonische trilling', 'v_max = Amp*omega'),
+  f('trillingen', 'amax', 'Maximale versnelling bij een harmonische trilling', 'a_max = Amp*omega^2'),
   f('golven', 'golf', 'Golfsnelheid', 'v = lambda*f'),
-  f('drijven', 'archimedes', 'Archimedeskracht', 'F_A = rho*V*g'),
+  f('golven', 'golfgetal', 'Golfgetal', 'kgolf = 2*pi/lambda'),
+  f('golven', 'intensiteit', 'Intensiteit', 'Igolf = P/A'),
+  f('golven', 'intensiteit-bol', 'Intensiteit van een puntbron', 'Igolf = P/(4*pi*r^2)'),
+  f('radioactiviteit', 'activiteit', 'Activiteit', 'A_act = lamV*N_k'),
+  f('radioactiviteit', 'vervalconstante', 'Vervalconstante', 'lamV = ln2/T_half'),
+  f('radioactiviteit', 'aantal-kernen', 'Aantal kernen uit de stofhoeveelheid', 'N_k = n*NA'),
+  f('radioactiviteit', 'dosis', 'Geabsorbeerde dosis', 'D = E_abs/m'),
+  f('radioactiviteit', 'equivalente-dosis', 'Equivalente dosis', 'H = wR*D'),
 ];
 
 const BY_ID = new Map(FORMULAS.map((x) => [x.id, x]));
@@ -111,7 +156,7 @@ export function categoryOf(skill: string): CategoryId {
 }
 
 /** De eigen formules van een onderwerp: die van zijn vaardigheden, in lijstvolgorde. */
-const own = (c: CategoryId) => FORMULAS.filter((x) => x.group !== 'drijven' && categoryOf(x.group) === c).map((x) => x.id);
+const own = (c: CategoryId) => FORMULAS.filter((x) => categoryOf(x.group) === c).map((x) => x.id);
 
 /**
  * De zichtbare formules bij deze onderwerpen: per onderwerp (in vaste volgorde) de eigen, dan de geleende,
@@ -128,8 +173,6 @@ export function formulasFor(cats: readonly string[], extra: readonly string[] = 
 }
 
 export interface ListGroup { id: string; label: string; formulas: Formula[] }
-
-const GROUP_LABEL: Record<string, string> = { drijven: 'Drijven' };
 
 /**
  * De formulelijst: een kop per gekozen onderwerp, elke formule onder het eerste onderwerp dat ze toont.
@@ -149,7 +192,7 @@ export function listFor(cats: readonly string[], extra: readonly string[] = []):
     shown.add(id);
     const f = formula(id);
     let g = out.find((x) => x.id === f.group);
-    if (!g) out.push((g = { id: f.group, label: GROUP_LABEL[f.group] ?? SKILL_BY_ID.get(f.group as SkillId)?.label ?? f.group, formulas: [] }));
+    if (!g) out.push((g = { id: f.group, label: SKILL_BY_ID.get(f.group)?.label ?? f.group, formulas: [] }));
     g.formulas.push(f);
   }
   return out;

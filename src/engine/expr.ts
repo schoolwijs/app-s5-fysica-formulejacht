@@ -3,7 +3,7 @@
 // een factor is een atoom (letter, getal of π) of een groep (een som tussen haakjes), telkens met een exponent.
 // Alles krijgt een id, zodat de UI blokjes kan laten glijden (FLIP) als ze verschuiven.
 
-export interface Atom { k: 'atom'; id: string; atom: string; exp: number } // atom: symbool, 'pi' of '#2'
+export interface Atom { k: 'atom'; id: string; atom: string; exp: number } // atom: symbool, 'pi', 'ln2' of '#2'
 export interface Group { k: 'group'; id: string; terms: Term[]; exp: number }
 export type Factor = Atom | Group;
 export interface Term { id: string; sign: 1 | -1; facs: Factor[] } // facs [] = 1
@@ -16,7 +16,10 @@ export const other = (s: Side): Side => (s === 'l' ? 'r' : 'l');
 /** Exponenten blijven veelvouden van 1/12, zodat afrondingsfouten niet opstapelen. */
 export const q = (x: number): number => Math.round(x * 12) / 12;
 
-export const isConst = (atom: string): boolean => atom.startsWith('#') || atom === 'pi';
+/** Benoemde constanten zonder eenheid: π en ln 2 (de vervalconstante λ = ln 2 / T½). */
+export const NAMED_CONSTS: Readonly<Record<string, number>> = { pi: Math.PI, ln2: Math.LN2 };
+
+export const isConst = (atom: string): boolean => atom.startsWith('#') || atom in NAMED_CONSTS;
 
 // ---------- Inlezen ----------
 

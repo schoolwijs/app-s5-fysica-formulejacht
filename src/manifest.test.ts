@@ -10,17 +10,19 @@ describe('schoolwijs.json', () => {
     expect(manifest.title).toBe('Formulejacht: fysica');
   });
 
-  it('de summary is hoogstens 160 tekens (de upload weigert langer) en noemt de zes onderwerpen', () => {
+  it('de summary is hoogstens 160 tekens (de upload weigert langer) en zegt wat de leerling doet', () => {
     expect([...manifest.summary].length).toBeLessThanOrEqual(160);
-    for (const c of CATEGORIES) expect(manifest.summary.toLowerCase()).toContain(c.label.toLowerCase());
+    expect(manifest.summary).toContain('formules');
   });
 
-  it('de vaardigheden zijn precies die van de app, met hun doelen; de code staat niet in het label', () => {
+  it('de vaardigheden zijn precies die van de app, met dezelfde doelen; de labels hebben geen code meer', () => {
     expect(Object.keys(manifest.skills)).toEqual(SKILLS.map((t) => t.id));
-    const skills = manifest.skills as Record<string, { label: string; goals: unknown[] }>;
+    const skills = manifest.skills as Record<string, { label: string; goals: string[] }>;
     for (const sk of SKILLS) {
       expect(skills[sk.id].goals, sk.id).toEqual(sk.goals);
       expect(skills[sk.id].label, sk.id).not.toMatch(/\d\d\.\d\d/);
+      expect([...skills[sk.id].label].length, sk.id).toBeLessThanOrEqual(80);
+      for (const g of sk.goals) expect(g, sk.id).toMatch(/^so3:(11-01-\d\d|doorstroom-06-36)$/);
     }
   });
 

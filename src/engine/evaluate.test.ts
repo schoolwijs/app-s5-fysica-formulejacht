@@ -77,9 +77,9 @@ describe('evaluate', () => {
   });
 
   it('sideDim', () => {
-    expect(sideDim(parseEq('x = v0*Dt + a*Dt^2/2', mk).r)).toEqual([0, 1, 0, 0]);
+    expect(sideDim(parseEq('x = v0*Dt + a*Dt^2/2', mk).r)).toEqual([0, 1, 0, 0, 0, 0]);
     expect(sideDim(parseEq('x = v + Dt', mk).r)).toBeNull();
     expect(sideDim([])).toBeNull();
-    expect(sideDim(parseEq('x = (v0 + a*Dt)^2', mk).r)).toEqual([0, 2, -2, 0]);
+    expect(sideDim(parseEq('x = (v0 + a*Dt)^2', mk).r)).toEqual([0, 2, -2, 0, 0, 0]);
   });
 });

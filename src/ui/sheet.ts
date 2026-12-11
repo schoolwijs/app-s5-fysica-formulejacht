@@ -18,7 +18,7 @@ import {
   type Row,
   type Sheet,
 } from '../engine/sheet';
-import { type Tip, tip as findTip, tipInput, trapWhy } from '../engine/tip';
+import { solution, type Tip, tip as findTip, tipInput, trapWhy } from '../engine/tip';
 import { fmt } from '../engine/units';
 import * as X from '../texts';
 import { type DragSpec, enableDrag, Ghost, type Hooks, motionOK, SPRING, type Target } from './drag';
@@ -200,6 +200,18 @@ export class SheetView {
     // Wat oplicht, moet je ook zien: een kaartje onderaan de lijst of een gat rechts buiten beeld.
     for (const el of document.querySelectorAll<HTMLElement>('[data-tip]'))
       el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' });
+  }
+
+  /**
+   * Zet de oplossing op het blad zoals de Tip ze voorzegt, en rekent uit (Verkennen: "Opgelost").
+   * De oplossing is één stap: Stap terug zet het blad van daarvoor terug.
+   */
+  solve(): void {
+    if (this.busy || this.dead) return;
+    const done = solution(this.state, tipInput(this.problem, this.formulas), this.mkId);
+    if (!done) return;
+    if (done !== this.state) this.commit(done, {}, undefined, { silent: true });
+    this.compute();
   }
 
   undo(): void {

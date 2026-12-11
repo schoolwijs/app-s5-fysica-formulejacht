@@ -12,7 +12,7 @@ describe('tipText', () => {
     expect(tipText({ k: 'place', formula: 'archimedes' }, none)).toBe('Zet Archimedeskracht op het blad.');
     expect(tipText({ k: 'plug-card', formula: 'fz', row: 'x', hole: 'F_A' }, none)).toBe('Sleep Zwaartekracht op het gat F_A.');
     expect(tipText({ k: 'plug-row', from: 'y', row: 'x', hole: 'Dt' }, none)).toBe('Sleep deze formule aan ⠿ op het gat Δt.');
-    expect(tipText({ k: 'helper', formula: 'gveld', atom: 'M' }, none)).toBe('Zet Gravitatieveld op het blad. Vorm deze formule om tot M = …');
+    expect(tipText({ k: 'helper', formula: 'gveld', atom: 'M' }, none)).toBe('Zet Gravitatieveld van een hemellichaam op het blad. Vorm deze formule om tot M = …');
   });
 
   it('algebra: het woord hangt af van de actie', () => {

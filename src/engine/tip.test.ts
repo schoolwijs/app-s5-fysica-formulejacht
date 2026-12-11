@@ -6,7 +6,7 @@ import { GUIDE, TEMPLATES, formulasOf, template } from '../content/problems';
 import { close, evalTerms, holds, type Values } from './evaluate';
 import { type Atom, atomsOf, type Eq, isConst, parseEq, shape, type Side } from './expr';
 import { type Action, apply, compute, isRefusal, type Sheet } from './sheet';
-import { dependsOn, isolate, level, nextAlgebra, shortestRoute, tip, tipAction, tipInput, type TipInput, type Tip } from './tip';
+import { dependsOn, isolate, level, nextAlgebra, shortestRoute, solution, tip, tipAction, tipInput, type TipInput, type Tip } from './tip';
 
 let n = 0;
 const mk = () => `u${n++}`;
@@ -175,6 +175,19 @@ describe('de Tip', () => {
   it('elk sjabloon (ook de boot) × 5 trekkingen wordt opgelost door enkel tips te volgen', () => {
     for (const t of ALL)
       for (let s = 1; s <= 5; s++) solve(drawProblem(t, mulberry32(100 * s + t.id.length)));
+  });
+
+  it('solution: het blad van de tips geeft bij Reken uit het juiste antwoord (Verkennen: Opgelost)', () => {
+    for (const t of ALL) {
+      const d = drawProblem(t, mulberry32(t.id.length));
+      const done = solution(empty, inp(d), mk);
+      expect(done, t.id).not.toBeNull();
+      const res = compute(done!, d.values, t.asked);
+      expect(close(res.asked!.value, d.truth[t.asked], 0.005), t.id).toBe(true);
+    }
+    // Een regel die er niet hoort: de tip zegt ze te wissen, en dat doet solution niet zelf.
+    const d = drawProblem(template('fietser'), mulberry32(1));
+    expect(solution(ok(empty, { k: 'place', formula: 'fz' }), inp(d), mk)).toBeNull();
   });
 
   it('het niveau van elk sjabloon klopt', () => {
