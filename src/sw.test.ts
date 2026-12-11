@@ -10,13 +10,14 @@ function fakeWin(opts: {
   settings?: Record<string, unknown>;
   search?: string;
   stored?: unknown;
-  fail?: { get?: boolean; answer?: boolean; set?: boolean };
+  fail?: { get?: boolean; answer?: boolean; set?: boolean; explore?: boolean };
   slowAnswer?: boolean;
   assignment?: unknown;
   app?: unknown;
 }) {
   const calls: Call[] = [];
   const pending: (() => void)[] = [];
+  const handlers: ((e: unknown) => void)[] = [];
   const session = {
     context: { mode: opts.mode ?? 'learner', settings: opts.settings ?? {}, assignment: opts.assignment ?? null, app: opts.app },
     ready: () => calls.push(['ready']),
@@ -35,12 +36,26 @@ function fakeWin(opts: {
       get: (k: string) => { calls.push(['get', k]); return opts.fail?.get ? Promise.reject(new Error('get kapot')) : Promise.resolve(opts.stored ?? null); },
       set: (k: string, v: unknown) => { calls.push(['set', k, v]); return opts.fail?.set ? Promise.reject(new Error('set kapot')) : Promise.resolve(); },
     },
+    on: (event: string, h: (e: unknown) => void) => {
+      calls.push(['on', event]);
+      if (opts.fail?.explore) throw new Error('on kapot');
+      handlers.push(h);
+      return () => {};
+    },
+    explore: {
+      offer: (o: unknown) => {
+        calls.push(['offer', o]);
+        if (opts.fail?.explore) throw new Error('offer kapot');
+      },
+    },
   };
+  /** De speler stuurt een keuze uit Verkennen. */
+  const emit = (e: unknown) => handlers.forEach((h) => h(e));
   const win = {
     Schoolwijs: { version: '1', connect: () => Promise.resolve(session) },
     location: { search: opts.search ?? '' },
   } as unknown as Window & { Schoolwijs?: unknown };
-  return { win, calls, pending };
+  return { win, calls, pending, emit };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -61,6 +76,10 @@ describe('SDK-koppeling', () => {
     sw.answer({ item: 'x', skills: [], correct: true, hints: 0, response: '', expected: '', ms: 0 });
     sw.milestone('eerste-oplossing');
     await sw.complete(1, 6);
+    sw.offer({ dimensions: [{ id: 'toon', label: 'Toon', options: [{ value: 'tip', label: 'Tip' }] }] });
+    sw.onExplore(() => {
+      throw new Error('zonder Schoolwijs komt er geen keuze');
+    });
   });
 
   it('geeft de versie van de app enkel binnen Schoolwijs door', async () => {
@@ -121,6 +140,44 @@ describe('SDK-koppeling', () => {
     // Ook een connect die faalt, stopt de app niet.
     const broken = { Schoolwijs: { connect: () => Promise.reject(new Error('geen speler')) }, location: { search: '' } } as unknown as Window;
     expect((await connect(broken)).mode).toBe('standalone');
+  });
+
+  it('Verkennen: het aanbod gaat door, een keuze komt terug met enkel teksten en getallen', async () => {
+    const f = fakeWin({ mode: 'preview' });
+    const sw = await connect(f.win);
+    const offer = { dimensions: [{ id: 'niveau', label: 'Niveau', options: [{ value: 1, label: '1' }], value: 1 }], again: 'Ander vraagstuk' };
+    sw.offer(offer);
+    expect(f.calls).toContainEqual(['offer', offer]);
+    const got: unknown[] = [];
+    sw.onExplore((c) => got.push(c));
+    expect(f.calls).toContainEqual(['on', 'explore']);
+    f.emit({ values: { skill: 'golven', niveau: 2, toon: 'tip' }, again: false });
+    f.emit({ values: { skill: 'golven', niveau: Number.NaN, raar: { a: 1 }, lijst: [1] }, again: true });
+    f.emit({ values: null, again: 'ja' });
+    f.emit(null);
+    f.emit('onzin');
+    expect(got).toEqual([
+      { values: { skill: 'golven', niveau: 2, toon: 'tip' }, again: false },
+      { values: { skill: 'golven' }, again: true },
+      { values: {}, again: false },
+    ]);
+  });
+
+  it('Verkennen: een SDK zonder of met een kapotte explore stopt de app niet', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const f = fakeWin({ mode: 'preview', fail: { explore: true } });
+    const sw = await connect(f.win);
+    expect(() => sw.offer({ dimensions: [] })).not.toThrow();
+    expect(() => sw.onExplore(() => {})).not.toThrow();
+    expect(warn).toHaveBeenCalledTimes(2);
+    // Een oudere SDK zonder `on` en `explore`.
+    const old = fakeWin({});
+    const s = (await (old.win as unknown as { Schoolwijs: { connect: () => Promise<Record<string, unknown>> } }).Schoolwijs.connect());
+    delete s.on;
+    delete s.explore;
+    const sw2 = await connect(old.win);
+    expect(() => sw2.offer({ dimensions: [] })).not.toThrow();
+    expect(() => sw2.onExplore(() => {})).not.toThrow();
   });
 
   it('testparameters enkel in standalone en preview', async () => {

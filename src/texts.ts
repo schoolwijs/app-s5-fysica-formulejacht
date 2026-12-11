@@ -188,6 +188,17 @@ export const UI = {
   start: 'Start',
 };
 
+// ---------- Verkennen: de knoppen in de balk van Schoolwijs (kort, ze staan naast elkaar) ----------
+
+export const EXPLORE = {
+  skill: 'Vaardigheid',
+  level: 'Niveau',
+  shows: 'Toon',
+  /** Wat de app kan tonen, in de volgorde van een vraagstuk. */
+  show: { voorbeeld: 'Voorbeeld', vraagstuk: 'Vraagstuk', tip: 'Tip', opgelost: 'Opgelost' },
+  again: 'Ander vraagstuk',
+};
+
 // ---------- Toetsenbord en schermlezer: labels ----------
 
 export const A11Y = {

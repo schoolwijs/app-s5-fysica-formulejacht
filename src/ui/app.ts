@@ -171,6 +171,13 @@ export function showChoose(onStart: (cats: CategoryId[]) => void) {
   title.focus();
 }
 
+/** Verkennen springt naar het blad: het keuzescherm of het eindscherm gaat weg. De focus blijft in de balk van Schoolwijs. */
+export function showApp() {
+  $('choose').hidden = true;
+  $('end').hidden = true;
+  (document.querySelector('main.app') as HTMLElement).hidden = false;
+}
+
 /** De tekst op de knop Volgende: bij het laatste vraagstuk "Bekijk je resultaat". */
 export function setNextLabel(last: boolean) {
   const next = $('next');
