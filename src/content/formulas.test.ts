@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { atomsOf, isConst, parseEq } from '../engine/expr';
-import { sideDim } from '../engine/evaluate';
+import { atomValue, sideDim } from '../engine/evaluate';
 import { CATEGORIES, FORMULAS, SKILLS, categoryOf, formula, formulasFor, listFor } from './formulas';
 import { SYMBOLS, dimOf, plainSymbol } from './symbols';
 
@@ -97,12 +97,16 @@ describe('formules en symbolen', () => {
     expect(plainSymbol('rho')).toBe('ρ');
     expect(plainSymbol('pi')).toBe('π');
     expect(plainSymbol('#2')).toBe('2');
-    expect(dimOf('#2')).toEqual([0, 0, 0, 0]);
-    expect(dimOf('pi')).toEqual([0, 0, 0, 0]);
-    expect(dimOf('F_A')).toEqual([1, 1, -2, 0]);
-    expect(dimOf('q')).toEqual([0, 0, 1, 1]); // C = A·s
-    expect(dimOf('U')).toEqual([1, 2, -3, -1]); // V
-    expect(dimOf('B')).toEqual([1, 0, -2, -1]); // T
+    expect(plainSymbol('ln2')).toBe('ln 2');
+    expect(isConst('ln2')).toBe(true);
+    expect(atomValue('ln2', {})).toBeCloseTo(0.6931, 4);
+    expect(dimOf('ln2')).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(dimOf('#2')).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(dimOf('pi')).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(dimOf('F_A')).toEqual([1, 1, -2, 0, 0, 0]);
+    expect(dimOf('q')).toEqual([0, 0, 1, 1, 0, 0]); // C = A·s
+    expect(dimOf('U')).toEqual([1, 2, -3, -1, 0, 0]); // V
+    expect(dimOf('B')).toEqual([1, 0, -2, -1, 0, 0]); // T
     expect(dimOf('kC')).not.toEqual(dimOf('k'));
     expect(dimOf('Eveld')).not.toEqual(dimOf('E'));
     expect(plainSymbol('kC')).toBe('k');

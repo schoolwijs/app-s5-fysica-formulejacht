@@ -7,7 +7,7 @@
 
 import { plainSymbol, SYMBOLS } from '../content/symbols';
 import type { Values } from '../engine/evaluate';
-import type { Eq, Factor, Side, Term } from '../engine/expr';
+import { type Eq, type Factor, isConst, type Side, type Term } from '../engine/expr';
 import { canNegate, canRoot } from '../engine/ops';
 import { fmtGiven } from '../engine/units';
 import { A11Y, type Line, UI } from '../texts';
@@ -21,7 +21,7 @@ export function h(tag: string, cls?: string, ...kids: (Node | string)[]): HTMLEl
 
 export function symbolNode(atom: string): HTMLElement {
   if (atom === 'pi') return h('span', 'sym pi', 'π');
-  if (atom.startsWith('#')) return h('span', 'num', atom.slice(1).replace('.', ','));
+  if (isConst(atom)) return h('span', 'num', plainSymbol(atom));
   const info = SYMBOLS[atom];
   const el = h('span', 'sym', info?.base ?? atom);
   if (info?.sub) el.append(h('sub', '', info.sub));
@@ -118,8 +118,8 @@ interface Opts {
 }
 
 function renderAtom(atom: string, ctx: SheetCtx | null): HTMLElement {
-  if (atom.startsWith('#') || atom === 'pi') {
-    const el = atom === 'pi' ? h('span', ctx ? 'f plain pi' : 'sym pi', 'π') : h('span', ctx ? 'f plain num' : 'num', atom.slice(1).replace('.', ','));
+  if (isConst(atom)) {
+    const el = atom === 'pi' ? h('span', ctx ? 'f plain pi' : 'sym pi', 'π') : h('span', ctx ? 'f plain num' : 'num', plainSymbol(atom));
     if (ctx) el.setAttribute('aria-label', A11Y.number(plainSymbol(atom)));
     return el;
   }

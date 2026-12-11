@@ -1,13 +1,13 @@
 // Uitrekenen: waarden, dimensies, onbekenden, de klaar-check van Reken uit en "klopt deze regel".
 
 import { type Dim, dimOf } from '../content/symbols';
-import { atomsOf, type Eq, type Factor, isConst, other, type Side, type Term } from './expr';
+import { atomsOf, type Eq, type Factor, isConst, NAMED_CONSTS, other, type Side, type Term } from './expr';
 
 export type Values = Record<string, number>;
 
 export function atomValue(atom: string, v: Values): number {
   if (atom.startsWith('#')) return Number(atom.slice(1));
-  if (atom === 'pi') return Math.PI;
+  if (atom in NAMED_CONSTS) return NAMED_CONSTS[atom];
   return atom in v ? v[atom] : NaN;
 }
 
@@ -94,7 +94,7 @@ const r9 = (x: number) => Math.round(x * 1e9) / 1e9;
 const sameDim = (a: Dim, b: Dim) => a.every((x, i) => x === b[i]);
 
 function termDim(t: Term): Dim | null {
-  const d: Dim = [0, 0, 0, 0];
+  const d: Dim = [0, 0, 0, 0, 0, 0];
   for (const f of t.facs) {
     const fd = f.k === 'atom' ? dimOf(f.atom) : sideDim(f.terms);
     if (!fd) return null;
