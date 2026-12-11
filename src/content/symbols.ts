@@ -91,6 +91,10 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   U_s: { base: 'U', sub: 's', label: 'secundaire spanning', unit: 'V', dim: VOLT },
   N_p: { base: 'N', sub: 'p', label: 'windingen van de primaire spoel', unit: '', dim: NONE },
   N_s: { base: 'N', sub: 's', label: 'windingen van de secundaire spoel', unit: '', dim: NONE },
+  // Trillingen: A staat ook voor een oppervlakte, intern zijn het andere grootheden.
+  Amp: { base: 'A', label: 'amplitude', unit: 'm', dim: LEN },
+  v_max: { base: 'v', sub: 'max', label: 'maximale snelheid', unit: 'm/s', dim: VEL },
+  a_max: { base: 'a', sub: 'max', label: 'maximale versnelling', unit: 'm/s²', dim: ACC },
   // Golven
   lambda: { base: 'λ', label: 'golflengte', unit: 'm', dim: LEN },
   kgolf: { base: 'k', label: 'golfgetal', unit: 'rad/m', dim: [0, -1, 0, 0, 0, 0] },

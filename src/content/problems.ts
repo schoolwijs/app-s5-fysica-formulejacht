@@ -77,6 +77,14 @@ function magnetCircle(v: Values): Values {
   return { F_L, ...circle(F_L, v.m, r, v.v), r, ...v };
 }
 
+/** Een harmonische trilling met periode T: frequentie en hoeksnelheid, en met een amplitude ook de maxima. */
+function vibration(T: number, Amp?: number): Values {
+  const omega = (2 * Math.PI) / T;
+  const out: Values = { T, f: 1 / T, omega };
+  if (Amp !== undefined) Object.assign(out, { v_max: Amp * omega, a_max: Amp * omega ** 2 });
+  return out;
+}
+
 /** Een kist of slee die over de vloer schuift, met wrijving. */
 function sliding(v: Values): Values {
   const F_z = v.m * v.g;
@@ -753,6 +761,68 @@ export const TEMPLATES: Template[] = [
     truth: (v) => {
       const omega = 2 * Math.PI * v.f;
       return { T: 1 / v.f, omega, eps_max: v.N * v.B * v.A * omega, ...v };
+    },
+  },
+
+  // ---------- Trillingen (11.01.16) ----------
+  {
+    id: 'trillende-veer', theme: 'trillingen', level: 1, title: 'De trillende veer',
+    text: 'Een massa van {m} hangt aan een veer met een veerconstante van {k}. Je trekt de massa een beetje naar beneden en laat los. Hoelang duurt één trilling?',
+    givens: [range('m', 'massa', 0.1, 1, 0.05), range('k', 'veerconstante', 10, 100, 5)],
+    asked: 'T', askedLabel: 'periode',
+    truth: (v) => ({ ...vibration(2 * Math.PI * Math.sqrt(v.m / v.k)), ...v }),
+  },
+  {
+    id: 'slingerklok', theme: 'trillingen', level: 1, title: 'De slingerklok',
+    text: 'De slinger van een klok is {l} lang. Hoelang duurt één slingering, heen en terug?',
+    givens: [range('l', 'lengte van de slinger', 0.2, 1.5, 0.05), g],
+    asked: 'T', askedLabel: 'periode',
+    truth: (v) => ({ ...vibration(2 * Math.PI * Math.sqrt(v.l / v.g)), ...v }),
+  },
+  {
+    id: 'slinger-lengte', theme: 'trillingen', level: 1, title: 'Een slinger op maat',
+    text: 'Je wilt een slinger maken die voor één slingering, heen en terug, {T} nodig heeft. Hoe lang moet de slinger zijn?',
+    givens: [range('T', 'periode', 1, 3, 0.1), g],
+    asked: 'l', askedLabel: 'lengte van de slinger',
+    truth: (v) => ({ ...vibration(v.T), l: (v.g * v.T ** 2) / (4 * Math.PI ** 2), ...v }),
+  },
+  {
+    id: 'auto-op-veren', theme: 'trillingen', level: 2, title: 'De auto op zijn veren',
+    text: 'Een auto van {m} rust op zijn vier veren, samen met een veerconstante van {k}. Met welke frequentie veert de auto op en neer?',
+    givens: [range('m', 'massa van de auto', 800, 1500, 50), range('k', 'veerconstante van de vier veren samen', 40000, 120000, 5000)],
+    asked: 'f', askedLabel: 'frequentie',
+    truth: (v) => ({ ...vibration(2 * Math.PI * Math.sqrt(v.m / v.k)), ...v }),
+  },
+  {
+    id: 'massa-uit-frequentie', theme: 'trillingen', level: 2, title: 'De massa bepalen',
+    text: 'Een massa aan een veer met een veerconstante van {k} trilt met een frequentie van {f}. Hoe groot is de massa?',
+    givens: [range('k', 'veerconstante', 10, 100, 5), range('f', 'frequentie', 0.5, 3, 0.1)],
+    asked: 'm', askedLabel: 'massa',
+    truth: (v) => ({ ...vibration(1 / v.f), m: v.k / (2 * Math.PI * v.f) ** 2, ...v }),
+  },
+  {
+    id: 'snelste-punt', theme: 'trillingen', level: 2, title: 'Het snelste punt',
+    text: 'Een voorwerp voert een harmonische trilling uit met een amplitude van {Amp}. Eén trilling duurt {T}. Hoe groot is de maximale snelheid van het voorwerp?',
+    givens: [range('Amp', 'amplitude', 0.02, 0.2, 0.01), range('T', 'periode', 0.5, 3, 0.1)],
+    asked: 'v_max', askedLabel: 'maximale snelheid',
+    truth: (v) => ({ ...vibration(v.T, v.Amp), ...v }),
+  },
+  {
+    id: 'grootste-versnelling', theme: 'trillingen', level: 3, title: 'De grootste versnelling',
+    text: 'Een massa van {m} trilt aan een veer met een veerconstante van {k}, met een amplitude van {Amp}. Hoe groot is de maximale versnelling van de massa?',
+    givens: [range('m', 'massa', 0.2, 1, 0.05), range('k', 'veerconstante', 20, 100, 5), range('Amp', 'amplitude', 0.02, 0.1, 0.01)],
+    asked: 'a_max', askedLabel: 'maximale versnelling',
+    truth: (v) => ({ ...vibration(2 * Math.PI * Math.sqrt(v.m / v.k), v.Amp), ...v }),
+  },
+  {
+    id: 'uitrekken-en-trillen', theme: 'trillingen', level: 3, title: 'Uitrekken en trillen',
+    text: 'Je hangt een massa van {m} aan een veer. De veer rekt daardoor {u} uit. Daarna laat je de massa op en neer trillen. Hoelang duurt één trilling?',
+    givens: [range('m', 'massa', 0.1, 0.5, 0.05), range('u', 'uitrekking', 0.05, 0.2, 0.01), g],
+    asked: 'T', askedLabel: 'periode',
+    truth: (v) => {
+      const F = v.m * v.g;
+      const k = F / v.u;
+      return { F_z: F, F_v: F, k, ...vibration(2 * Math.PI * Math.sqrt(v.m / k)), ...v };
     },
   },
 

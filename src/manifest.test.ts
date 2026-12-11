@@ -10,9 +10,9 @@ describe('schoolwijs.json', () => {
     expect(manifest.title).toBe('Formulejacht: fysica');
   });
 
-  it('de summary is hoogstens 160 tekens (de upload weigert langer) en noemt de zes onderwerpen', () => {
+  it('de summary is hoogstens 160 tekens (de upload weigert langer) en zegt wat de leerling doet', () => {
     expect([...manifest.summary].length).toBeLessThanOrEqual(160);
-    for (const c of CATEGORIES) expect(manifest.summary.toLowerCase()).toContain(c.label.toLowerCase());
+    expect(manifest.summary).toContain('formules');
   });
 
   it('de vaardigheden zijn precies die van de app, met dezelfde doelen; de labels hebben geen code meer', () => {

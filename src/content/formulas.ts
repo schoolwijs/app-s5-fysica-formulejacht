@@ -3,7 +3,7 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'trillingen' | 'golven';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
 export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb' | 'elektromagnetisme' | 'golven';
@@ -25,6 +25,7 @@ export const SKILLS: Skill[] = [
   { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
   { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
+  { id: 'trillingen', label: 'Trillingen', category: 'golven', goals: et('16') },
   { id: 'golven', label: 'Golven', category: 'golven', goals: et('17') },
 ];
 
@@ -43,7 +44,7 @@ export const CATEGORIES: Category[] = [
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
-  { id: 'golven', label: 'Golven', about: 'golflengte, frequentie, intensiteit', borrow: ['frequentie', 'erb'] },
+  { id: 'golven', label: 'Trillingen en golven', about: 'harmonische trilling, golflengte, intensiteit', borrow: ['frequentie', 'erb', 'hoeksnelheid', 'hooke', 'fz'] },
 ];
 
 export interface Formula {
@@ -102,6 +103,10 @@ export const FORMULAS: Formula[] = [
   f('elektromagnetisme', 'inductie', 'Inductiespanning (wet van Faraday)', 'eps = N*DPhi/Dt'),
   f('elektromagnetisme', 'transfo', 'Transformator', 'U_p/U_s = N_p/N_s'),
   f('elektromagnetisme', 'wisselspanning', 'Topwaarde van de wisselspanning', 'eps_max = N*B*A*omega'),
+  f('trillingen', 'periode-veer', 'Periode van een massa-veersysteem', 'T = 2*pi*(m/k)^0.5'),
+  f('trillingen', 'periode-slinger', 'Periode van een slinger', 'T = 2*pi*(l/g)^0.5'),
+  f('trillingen', 'vmax', 'Maximale snelheid bij een harmonische trilling', 'v_max = Amp*omega'),
+  f('trillingen', 'amax', 'Maximale versnelling bij een harmonische trilling', 'a_max = Amp*omega^2'),
   f('golven', 'golf', 'Golfsnelheid', 'v = lambda*f'),
   f('golven', 'golfgetal', 'Golfgetal', 'kgolf = 2*pi/lambda'),
   f('golven', 'intensiteit', 'Intensiteit', 'Igolf = P/A'),

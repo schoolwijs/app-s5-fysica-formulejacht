@@ -40,7 +40,7 @@ describe('reeks', () => {
     for (let s = 1; s <= 20; s++) {
       expect(new Set(planSeries(['kracht-beweging'], 6, [], mulberry32(s)).slice(0, 3).map(skillOf)).size).toBe(3);
       const q = planSeries(['kracht-beweging', 'golven'], 6, [], mulberry32(s));
-      const kb = q.map(skillOf).filter((x) => x !== 'golven');
+      const kb = q.filter((x) => catOf(x) === 'kracht-beweging').map(skillOf);
       expect(kb).toHaveLength(3);
       expect(new Set(kb).size).toBe(3);
     }

@@ -7,9 +7,9 @@ import { SYMBOLS } from './symbols';
 const ALL = [...TEMPLATES, GUIDE];
 
 describe('sjablonen', () => {
-  it('83 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
-    expect(TEMPLATES.length).toBe(83);
-    expect(new Set(ALL.map((t) => t.id)).size).toBe(84);
+  it('91 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
+    expect(TEMPLATES.length).toBe(91);
+    expect(new Set(ALL.map((t) => t.id)).size).toBe(92);
     for (const sk of SKILLS) expect(TEMPLATES.filter((t) => t.theme === sk.id).length, sk.id).toBeGreaterThanOrEqual(5);
     // Elk nieuw onderwerp heeft vraagstukken van meer dan één niveau.
     for (const sk of ['coulomb', 'elektromagnetisme', 'golven'])

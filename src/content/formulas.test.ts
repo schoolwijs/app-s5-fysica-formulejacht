@@ -17,9 +17,9 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('50 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(50);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(50);
+  it('54 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(54);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(54);
     const groups = new Set(SKILLS.map((t) => t.id));
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
@@ -38,9 +38,9 @@ describe('formules en symbolen', () => {
     expect(formula('hooke').name).toBe('Veerkracht (wet van Hooke)');
   });
 
-  it('6 onderwerpen en 9 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
+  it('6 onderwerpen en 10 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
     expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'coulomb', 'elektromagnetisme', 'golven']);
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Golven']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Coulomb', 'Elektromagnetisme', 'Trillingen en golven']);
     expect(SKILLS.map((s) => [s.id, s.category, s.goals])).toEqual([
       ['beweging', 'kracht-beweging', ['so3:11-01-07', 'so3:doorstroom-06-36']],
       ['krachten', 'kracht-beweging', ['so3:11-01-06', 'so3:doorstroom-06-36']],
@@ -50,6 +50,7 @@ describe('formules en symbolen', () => {
       ['energie', 'energie', ['so3:11-01-03', 'so3:doorstroom-06-36']],
       ['coulomb', 'coulomb', ['so3:11-01-09', 'so3:doorstroom-06-36']],
       ['elektromagnetisme', 'elektromagnetisme', ['so3:11-01-11', 'so3:11-01-12', 'so3:doorstroom-06-36']],
+      ['trillingen', 'golven', ['so3:11-01-16', 'so3:doorstroom-06-36']],
       ['golven', 'golven', ['so3:11-01-17', 'so3:doorstroom-06-36']],
     ]);
     for (const c of CATEGORIES) expect(c.about.length, c.id).toBeGreaterThan(0);
@@ -58,7 +59,10 @@ describe('formules en symbolen', () => {
   });
 
   it('formulasFor: eigen formules van elk gekozen onderwerp, dan de geleende, elk één keer', () => {
-    expect(formulasFor(['golven'])).toEqual(['golf', 'golfgetal', 'intensiteit', 'intensiteit-bol', 'frequentie', 'erb']);
+    expect(formulasFor(['golven'])).toEqual([
+      ...['periode-veer', 'periode-slinger', 'vmax', 'amax', 'golf', 'golfgetal', 'intensiteit', 'intensiteit-bol'],
+      ...['frequentie', 'erb', 'hoeksnelheid', 'hooke', 'fz'],
+    ]);
     expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'rendement', 'fz', 'wrijving', 'hooke']);
     const kb = formulasFor(['kracht-beweging']);
     expect(kb).toHaveLength(20);
@@ -77,7 +81,7 @@ describe('formules en symbolen', () => {
     expect(formulasFor(['kracht-beweging'], ['erb'])).toEqual(formulasFor(['kracht-beweging']));
     expect(listFor(['kracht-beweging'], ['archimedes']).map((g) => g.label)).toEqual(['Kracht en beweging']);
     const l = listFor(['golven'], ['archimedes']);
-    expect(l.map((g) => g.label)).toEqual(['Golven', 'Statica']);
+    expect(l.map((g) => g.label)).toEqual(['Trillingen en golven', 'Statica']);
     expect(l[1].formulas.map((f) => f.id)).toEqual(['archimedes']);
     expect(listFor(['kracht-beweging'], ['erb']).map((g) => g.label)).toEqual(['Kracht en beweging']);
   });
