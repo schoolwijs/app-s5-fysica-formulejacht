@@ -85,9 +85,9 @@ test('Verkennen: het aanbod bij de start, en springen naar vraagstuk, Tip, Opgel
 
   // Een niveau dat de vaardigheid niet heeft: het dichtste dat bestaat, en dat staat dan in het aanbod.
   const top = Math.max(...series.map((t) => t.level));
-  const low = SKILLS.find((s) => levelsOf(s.id).length && !levelsOf(s.id).includes(top))!.id;
+  const low = SKILLS.find((s) => s.id !== skill && levelsOf(s.id).length)!.id;
   const near = Math.max(...levelsOf(low));
-  await explore(page, { skill: low, niveau: top, toon: 'vraagstuk' });
+  await explore(page, { skill: low, niveau: top + 1, toon: 'vraagstuk' });
   await expect.poll(async () => (await shown(page))?.theme).toBe(low);
   expect((await shown(page)).level).toBe(near);
   expect(await values(page)).toEqual({ skill: low, niveau: near, toon: 'vraagstuk' });

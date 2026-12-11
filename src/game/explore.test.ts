@@ -53,7 +53,7 @@ describe('Verkennen', () => {
   it('een niveau dat de vaardigheid niet heeft: het dichtste dat bestaat (bij gelijke afstand het laagste)', () => {
     for (const s of exploreSkills()) {
       const have = levelsOf(s.id);
-      for (const want of [1, 2, 3, 4]) {
+      for (const want of [0, 1, 2, 3, 4, 5]) {
         const got = levelFor(s.id, want);
         expect(have).toContain(got);
         const best = Math.min(...have.map((l) => Math.abs(l - want)));

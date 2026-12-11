@@ -46,7 +46,7 @@ export const CATEGORIES: Category[] = [
   { id: 'kracht-beweging', label: 'Kracht en beweging', about: 'EVRB, worp, Newton, ECB, evenwicht', borrow: [] },
   { id: 'gravitatie', label: 'Gravitatie', about: 'gravitatiewet, satellieten', borrow: ['baansnelheid', 'hoeksnelheid', 'v-omega', 'ac', 'fc', 'frequentie', 'fz'] },
   { id: 'energie', label: 'Energie', about: 'arbeid, energie, vermogen, E\u00a0=\u00a0m·c²', borrow: ['fz', 'wrijving', 'hooke'] },
-  { id: 'warmte', label: 'Warmte en gassen', about: 'gaswet, druk, opwarmen, mengen', borrow: ['vermogen', 'fz'] },
+  { id: 'warmte', label: 'Warmte en gassen', about: 'gaswet, druk, opwarmen, mengen', borrow: ['vermogen', 'fz', 'rendement'] },
   { id: 'coulomb', label: 'Coulomb', about: 'ladingen, elektrisch veld, potentiaal', borrow: ['newton2', 'ek', 'fc', 'baansnelheid'] },
   { id: 'kringen', label: 'Elektrische kringen', about: 'wet van Ohm, serie en parallel, vermogen', borrow: ['vermogen'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },

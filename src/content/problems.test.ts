@@ -7,20 +7,20 @@ import { SYMBOLS } from './symbols';
 const ALL = [...TEMPLATES, GUIDE];
 
 describe('sjablonen', () => {
-  it('119 sjablonen met unieke ids; elke vaardigheid ≥ 5; niveaus 1–4 komen voor; GUIDE heeft id boot', () => {
-    expect(TEMPLATES.length).toBe(119);
-    expect(new Set(ALL.map((t) => t.id)).size).toBe(120);
-    for (const sk of SKILLS) expect(TEMPLATES.filter((t) => t.theme === sk.id).length, sk.id).toBeGreaterThanOrEqual(5);
-    // Elk nieuw onderwerp heeft vraagstukken van meer dan één niveau.
-    for (const sk of ['coulomb', 'elektromagnetisme', 'golven'])
-      expect(new Set(TEMPLATES.filter((t) => t.theme === sk).map((t) => t.level)).size, sk).toBeGreaterThan(1);
+  it('158 sjablonen met unieke ids; GUIDE heeft id boot', () => {
+    expect(TEMPLATES.length).toBe(158);
+    expect(new Set(ALL.map((t) => t.id)).size).toBe(159);
     expect(TEMPLATES.filter((t) => t.theme === 'energie' && t.givens.some((g) => g.sym === 'c')).length).toBe(4);
-    expect(new Set(TEMPLATES.map((t) => t.level))).toEqual(new Set([1, 2, 3, 4]));
     expect(GUIDE.id).toBe('boot');
     expect(GUIDE.theme).toBe('drijven');
     expect(template('boot')).toBe(GUIDE);
     expect(template('fietser').asked).toBe('v');
     expect(() => template('bestaat-niet')).toThrow();
+  });
+
+  it('elke vaardigheid heeft op elk niveau van 1 tot 4 minstens twee sjablonen: "Ander vraagstuk" geeft dan een andere vraag', () => {
+    for (const sk of SKILLS)
+      for (const level of [1, 2, 3, 4]) expect(TEMPLATES.filter((t) => t.theme === sk.id && t.level === level).length, `${sk.id} niveau ${level}`).toBeGreaterThanOrEqual(2);
   });
 
   it('formulasOf: de formules van het onderwerp van het sjabloon; de boot krijgt er de Archimedeskracht bij', () => {
