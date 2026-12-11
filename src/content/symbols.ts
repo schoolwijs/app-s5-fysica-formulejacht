@@ -148,6 +148,16 @@ export const SYMBOLS: Record<string, SymbolInfo> = {
   V_A: { base: 'V', sub: 'A', label: 'potentiaal in punt A', unit: 'V', dim: VOLT },
   V_B: { base: 'V', sub: 'B', label: 'potentiaal in punt B', unit: 'V', dim: VOLT },
   eps_max: { base: 'ε', sub: 'max', label: 'topwaarde van de inductiespanning', unit: 'V', dim: VOLT },
+  // Radioactiviteit: A, λ, N en T hebben elders een andere betekenis, intern zijn het andere grootheden.
+  A_act: { base: 'A', label: 'activiteit', unit: 'Bq', dim: [0, 0, -1, 0, 0, 0] },
+  lamV: { base: 'λ', label: 'vervalconstante', unit: '1/s', dim: [0, 0, -1, 0, 0, 0] },
+  N_k: { base: 'N', label: 'aantal kernen', unit: '', dim: NONE },
+  T_half: { base: 'T', sub: '½', label: 'halveringstijd', unit: 's', dim: TIME },
+  NA: { base: 'N', sub: 'A', label: 'getal van Avogadro', unit: '1/mol', dim: [0, 0, 0, 0, 0, -1] },
+  D: { base: 'D', label: 'geabsorbeerde dosis', unit: 'Gy', dim: [0, 2, -2, 0, 0, 0] },
+  H: { base: 'H', label: 'equivalente dosis', unit: 'Sv', dim: [0, 2, -2, 0, 0, 0] },
+  wR: { base: 'w', sub: 'R', label: 'stralingsweegfactor', unit: '', dim: NONE },
+  E_abs: energy('abs', 'geabsorbeerde energie'),
 };
 
 export function dimOf(atom: string): Dim {

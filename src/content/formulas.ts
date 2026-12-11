@@ -3,10 +3,10 @@
 // Of die gelijkstelling hier geldt, is het oordeel van de leerling.
 
 /** Een vaardigheid: waarvoor bewijs gaat (`evidence.skills`). */
-export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'gassen' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven';
+export type SkillId = 'beweging' | 'krachten' | 'cirkelbeweging' | 'statica' | 'gravitatie' | 'energie' | 'gassen' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'trillingen' | 'golven' | 'radioactiviteit';
 
 /** Een onderwerp: wat de leerling of de leerkracht kiest. */
-export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven';
+export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'warmte' | 'coulomb' | 'kringen' | 'elektromagnetisme' | 'golven' | 'kernfysica';
 
 export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
@@ -30,6 +30,7 @@ export const SKILLS: Skill[] = [
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
   { id: 'trillingen', label: 'Trillingen', category: 'golven', goals: et('16') },
   { id: 'golven', label: 'Golven', category: 'golven', goals: et('17') },
+  { id: 'radioactiviteit', label: 'Radioactiviteit', category: 'kernfysica', goals: et('20') },
 ];
 
 export interface Category {
@@ -50,6 +51,7 @@ export const CATEGORIES: Category[] = [
   { id: 'kringen', label: 'Elektrische kringen', about: 'wet van Ohm, serie en parallel, vermogen', borrow: ['vermogen'] },
   { id: 'elektromagnetisme', label: 'Elektromagnetisme', about: 'magneetveld, lorentzkracht, inductie', borrow: ['fc', 'ek', 'wqu', 'hoeksnelheid', 'frequentie'] },
   { id: 'golven', label: 'Trillingen en golven', about: 'harmonische trilling, golflengte, intensiteit', borrow: ['frequentie', 'erb', 'hoeksnelheid', 'hooke', 'fz'] },
+  { id: 'kernfysica', label: 'Kernfysica', about: 'activiteit, halveringstijd, dosis', borrow: ['stofhoeveelheid'] },
 ];
 
 export interface Formula {
@@ -129,6 +131,11 @@ export const FORMULAS: Formula[] = [
   f('golven', 'golfgetal', 'Golfgetal', 'kgolf = 2*pi/lambda'),
   f('golven', 'intensiteit', 'Intensiteit', 'Igolf = P/A'),
   f('golven', 'intensiteit-bol', 'Intensiteit van een puntbron', 'Igolf = P/(4*pi*r^2)'),
+  f('radioactiviteit', 'activiteit', 'Activiteit', 'A_act = lamV*N_k'),
+  f('radioactiviteit', 'vervalconstante', 'Vervalconstante', 'lamV = ln2/T_half'),
+  f('radioactiviteit', 'aantal-kernen', 'Aantal kernen uit de stofhoeveelheid', 'N_k = n*NA'),
+  f('radioactiviteit', 'dosis', 'Geabsorbeerde dosis', 'D = E_abs/m'),
+  f('radioactiviteit', 'equivalente-dosis', 'Equivalente dosis', 'H = wR*D'),
 ];
 
 const BY_ID = new Map(FORMULAS.map((x) => [x.id, x]));

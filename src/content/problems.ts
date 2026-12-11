@@ -79,6 +79,12 @@ function magnetCircle(v: Values): Values {
   return { F_L, ...circle(F_L, v.m, r, v.v), r, ...v };
 }
 
+/** Radioactief verval: vervalconstante en activiteit van N_k kernen met halveringstijd T_half. */
+function decay(T_half: number, N_k: number, v: Values): Values {
+  const lamV = Math.LN2 / T_half;
+  return { T_half, N_k, lamV, A_act: lamV * N_k, ...v };
+}
+
 /** Een bron met spanning U over een (vervangings)weerstand R: de stroom en het vermogen van de hele kring. */
 function circuit(R: number, U: number): Values {
   const I = U / R;
@@ -1103,6 +1109,73 @@ export const TEMPLATES: Template[] = [
     givens: [range('A', 'oppervlakte van het paneel', 1, 3, 0.1), range('Igolf', 'intensiteit van het zonlicht', 600, 1000, 50)],
     asked: 'P', askedLabel: 'stralingsvermogen',
     truth: (v) => ({ P: v.Igolf * v.A, ...v }),
+  },
+
+  // ---------- Radioactiviteit (11.01.20) ----------
+  {
+    id: 'activiteit', theme: 'radioactiviteit', level: 1, title: 'De activiteit van een bron',
+    text: 'Een radioactieve bron bevat {N_k} instabiele kernen. De vervalconstante is {lamV}. Hoe groot is de activiteit van de bron?',
+    givens: [range('N_k', 'aantal kernen', 1e15, 9e15, 1e14), range('lamV', 'vervalconstante', 1e-6, 9e-6, 1e-7)],
+    asked: 'A_act', askedLabel: 'activiteit',
+    truth: (v) => ({ A_act: v.lamV * v.N_k, ...v }),
+  },
+  {
+    id: 'vervalconstante', theme: 'radioactiviteit', level: 1, title: 'De vervalconstante',
+    text: 'Een radioactieve stof heeft een halveringstijd van {T_half}. Hoe groot is de vervalconstante?',
+    givens: [range('T_half', 'halveringstijd', 10000, 900000, 10000)],
+    asked: 'lamV', askedLabel: 'vervalconstante',
+    truth: (v) => ({ lamV: Math.LN2 / v.T_half, ...v }),
+  },
+  {
+    id: 'stralingsdosis', theme: 'radioactiviteit', level: 1, title: 'De bestraling',
+    text: 'Bij een bestraling absorbeert een tumor van {m} {E_abs} stralingsenergie. Hoe groot is de geabsorbeerde dosis?',
+    givens: [range('m', 'massa van de tumor', 0.05, 0.5, 0.01), range('E_abs', 'geabsorbeerde energie', 0.05, 1, 0.05)],
+    asked: 'D', askedLabel: 'geabsorbeerde dosis',
+    truth: (v) => ({ D: v.E_abs / v.m, ...v }),
+  },
+  {
+    id: 'jodiumbron', theme: 'radioactiviteit', level: 2, title: 'De jodiumbron',
+    text: 'Een bron met jodium-131 bevat {N_k} kernen. De halveringstijd van jodium-131 is {T_half}. Hoe groot is de activiteit van de bron?',
+    givens: [range('N_k', 'aantal kernen', 1e12, 9e12, 1e11), fixed('T_half', 'halveringstijd van jodium-131', 693000)],
+    asked: 'A_act', askedLabel: 'activiteit',
+    truth: (v) => decay(v.T_half, v.N_k, v),
+  },
+  {
+    id: 'cesiumbron', theme: 'radioactiviteit', level: 2, title: 'De cesiumbron',
+    text: 'Een bron met cesium-137 heeft een activiteit van {A_act}. De halveringstijd van cesium-137 is {T_half}. Hoeveel cesiumkernen bevat de bron?',
+    givens: [range('A_act', 'activiteit', 10000, 900000, 10000), fixed('T_half', 'halveringstijd van cesium-137', 9.5e8)],
+    asked: 'N_k', askedLabel: 'aantal kernen',
+    truth: (v) => decay(v.T_half, (v.A_act * v.T_half) / Math.LN2, v),
+  },
+  {
+    id: 'halveringstijd', theme: 'radioactiviteit', level: 2, title: 'De halveringstijd bepalen',
+    text: 'Een radioactief preparaat bevat {N_k} instabiele kernen en heeft een activiteit van {A_act}. Hoe groot is de halveringstijd?',
+    givens: [range('N_k', 'aantal kernen', 1e10, 9e10, 1e9), range('A_act', 'activiteit', 1000, 90000, 1000)],
+    asked: 'T_half', askedLabel: 'halveringstijd',
+    truth: (v) => decay((Math.LN2 * v.N_k) / v.A_act, v.N_k, v),
+  },
+  {
+    id: 'alfastraling', theme: 'radioactiviteit', level: 2, title: 'Alfastraling',
+    text: 'Iemand van {m} absorbeert {E_abs} energie van alfastraling. De stralingsweegfactor van alfastraling is {wR}. Hoe groot is de equivalente dosis?',
+    givens: [range('m', 'massa', 50, 90, 1), range('E_abs', 'geabsorbeerde energie', 0.001, 0.01, 0.0005), fixed('wR', 'stralingsweegfactor van alfastraling', 20)],
+    asked: 'H', askedLabel: 'equivalente dosis',
+    truth: (v) => {
+      const D = v.E_abs / v.m;
+      return { D, H: v.wR * D, ...v };
+    },
+  },
+  {
+    id: 'een-nanogram-jodium', theme: 'radioactiviteit', level: 4, title: 'Een nanogram jodium',
+    text: 'Een bron bevat {m} jodium-131. De molaire massa van jodium-131 is {Mmol} en de halveringstijd {T_half}. Hoe groot is de activiteit van de bron? Het getal van Avogadro is {NA}.',
+    givens: [
+      range('m', 'massa van het jodium', 1e-9, 9e-9, 1e-10), fixed('Mmol', 'molaire massa van jodium-131', 0.131),
+      fixed('T_half', 'halveringstijd van jodium-131', 693000), fixed('NA', 'getal van Avogadro', 6.02e23),
+    ],
+    asked: 'A_act', askedLabel: 'activiteit',
+    truth: (v) => {
+      const n = v.m / v.Mmol;
+      return { n, ...decay(v.T_half, n * v.NA, v) };
+    },
   },
 ];
 

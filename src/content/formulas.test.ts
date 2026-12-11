@@ -17,9 +17,9 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('67 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(67);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(67);
+  it('72 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(72);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(72);
     const groups = new Set(SKILLS.map((t) => t.id));
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
@@ -38,9 +38,9 @@ describe('formules en symbolen', () => {
     expect(formula('hooke').name).toBe('Veerkracht (wet van Hooke)');
   });
 
-  it('8 onderwerpen en 13 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
-    expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'warmte', 'coulomb', 'kringen', 'elektromagnetisme', 'golven']);
-    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Warmte en gassen', 'Coulomb', 'Elektrische kringen', 'Elektromagnetisme', 'Trillingen en golven']);
+  it('9 onderwerpen en 14 vaardigheden; elke vaardigheid heeft een specifieke eindterm en 06.36 (formularium)', () => {
+    expect(CATEGORIES.map((c) => c.id)).toEqual(['kracht-beweging', 'gravitatie', 'energie', 'warmte', 'coulomb', 'kringen', 'elektromagnetisme', 'golven', 'kernfysica']);
+    expect(CATEGORIES.map((c) => c.label)).toEqual(['Kracht en beweging', 'Gravitatie', 'Energie', 'Warmte en gassen', 'Coulomb', 'Elektrische kringen', 'Elektromagnetisme', 'Trillingen en golven', 'Kernfysica']);
     expect(SKILLS.map((s) => [s.id, s.category, s.goals])).toEqual([
       ['beweging', 'kracht-beweging', ['so3:11-01-07', 'so3:doorstroom-06-36']],
       ['krachten', 'kracht-beweging', ['so3:11-01-06', 'so3:doorstroom-06-36']],
@@ -55,6 +55,7 @@ describe('formules en symbolen', () => {
       ['elektromagnetisme', 'elektromagnetisme', ['so3:11-01-11', 'so3:11-01-12', 'so3:doorstroom-06-36']],
       ['trillingen', 'golven', ['so3:11-01-16', 'so3:doorstroom-06-36']],
       ['golven', 'golven', ['so3:11-01-17', 'so3:doorstroom-06-36']],
+      ['radioactiviteit', 'kernfysica', ['so3:11-01-20', 'so3:doorstroom-06-36']],
     ]);
     for (const c of CATEGORIES) expect(c.about.length, c.id).toBeGreaterThan(0);
     expect(categoryOf('cirkelbeweging')).toBe('kracht-beweging');
