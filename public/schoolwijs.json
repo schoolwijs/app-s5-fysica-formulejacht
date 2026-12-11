@@ -11,14 +11,14 @@
   "modes": ["learner", "classroom"],
   "uses": ["storage"],
   "skills": {
-    "beweging": { "label": "Beweging: EVRB en horizontale worp", "goals": ["so3:11-01-07"] },
-    "krachten": { "label": "Krachten: wetten van Newton", "goals": ["so3:11-01-06"] },
-    "cirkelbeweging": { "label": "Eenparige cirkelbeweging", "goals": ["so3:11-01-08"] },
-    "gravitatie": { "label": "Gravitatie", "goals": ["so3:11-01-13"] },
-    "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03"] },
-    "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09"] },
-    "elektromagnetisme": { "label": "Elektromagnetisme: lorentzkracht, magneetveld en inductie", "goals": ["so3:11-01-11", "so3:11-01-12"] },
-    "golven": { "label": "Golven: golflengte, frequentie en golfsnelheid", "goals": ["so3:11-01-17"] }
+    "beweging": { "label": "Beweging: EVRB en horizontale worp", "goals": ["so3:11-01-07", "so3:doorstroom-06-36"] },
+    "krachten": { "label": "Krachten: wetten van Newton", "goals": ["so3:11-01-06", "so3:doorstroom-06-36"] },
+    "cirkelbeweging": { "label": "Eenparige cirkelbeweging", "goals": ["so3:11-01-08", "so3:doorstroom-06-36"] },
+    "gravitatie": { "label": "Gravitatie: kracht en veld", "goals": ["so3:11-01-13", "so3:doorstroom-06-36"] },
+    "energie": { "label": "Arbeid en energie", "goals": ["so3:11-01-03", "so3:doorstroom-06-36"] },
+    "coulomb": { "label": "Elektrische kracht, veld en spanning (Coulomb)", "goals": ["so3:11-01-09", "so3:doorstroom-06-36"] },
+    "elektromagnetisme": { "label": "Elektromagnetisme: lorentzkracht, magneetveld en inductie", "goals": ["so3:11-01-11", "so3:11-01-12", "so3:doorstroom-06-36"] },
+    "golven": { "label": "Golven: golflengte, frequentie en golfsnelheid", "goals": ["so3:11-01-17", "so3:doorstroom-06-36"] }
   },
   "errorTypes": { "verkeerde-formule": "Formule die niet bij de situatie past" },
   "milestones": {

@@ -10,17 +10,21 @@ export type CategoryId = 'kracht-beweging' | 'gravitatie' | 'energie' | 'coulomb
 
 export interface Skill { id: SkillId; label: string; category: CategoryId; goals: string[] }
 
-// De doelen komen uit de doelencatalogus van Schoolwijs (https://www.schoolwijs.be/doelen/llms.txt):
-// de specifieke eindtermen uitgebreide fysica van de 3de graad.
+/** Lost fysische problemen op met en zonder formularium: wat de hele app oefent. */
+const FORMULARIUM = 'so3:doorstroom-06-36';
+/** Een specifieke eindterm van Uitgebreide fysica (3de graad), uit de doelencatalogus (https://www.schoolwijs.be/doelen/llms.txt). */
+const et = (nr: string) => [`so3:11-01-${nr}`, FORMULARIUM];
+
+// De doelen staan ook in public/schoolwijs.json (de test vergelijkt ze). Verzin geen codes: de upload weigert ze.
 export const SKILLS: Skill[] = [
-  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: ['so3:11-01-07'] },
-  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: ['so3:11-01-06'] },
-  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: ['so3:11-01-08'] },
-  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: ['so3:11-01-13'] },
-  { id: 'energie', label: 'Energie', category: 'energie', goals: ['so3:11-01-03'] },
-  { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: ['so3:11-01-09'] },
-  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12'] },
-  { id: 'golven', label: 'Golven', category: 'golven', goals: ['so3:11-01-17'] },
+  { id: 'beweging', label: 'Beweging', category: 'kracht-beweging', goals: et('07') },
+  { id: 'krachten', label: 'Krachten', category: 'kracht-beweging', goals: et('06') },
+  { id: 'cirkelbeweging', label: 'Cirkelbeweging', category: 'kracht-beweging', goals: et('08') },
+  { id: 'gravitatie', label: 'Gravitatie', category: 'gravitatie', goals: et('13') },
+  { id: 'energie', label: 'Energie', category: 'energie', goals: et('03') },
+  { id: 'coulomb', label: 'Coulomb', category: 'coulomb', goals: et('09') },
+  { id: 'elektromagnetisme', label: 'Elektromagnetisme', category: 'elektromagnetisme', goals: ['so3:11-01-11', 'so3:11-01-12', FORMULARIUM] },
+  { id: 'golven', label: 'Golven', category: 'golven', goals: et('17') },
 ];
 
 export interface Category {
