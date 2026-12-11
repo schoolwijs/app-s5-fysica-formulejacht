@@ -10,6 +10,15 @@ Het ontwerp staat in `docs/superpowers/specs/`.
 - Controleer de gebouwde app ook met het script van Schoolwijs, zoals llms.txt zegt. Zet `check.mjs` niet in de repo.
 - Eén commit per wijziging, met een korte Nederlandse zin zoals in `git log`.
 
+## Vraagstukken
+
+De vraagstukken staan in `src/content/problems.ts`. Het niveau is het aantal formules in de kortste oplossing; de tests
+rekenen het na. Elke vaardigheid heeft op elk niveau van 1 tot 4 minstens twee vraagstukken.
+
+Voeg je een vraagstuk toe of verwijder je er een, werk dan de tabel in `README.md` bij, tussen
+`<!-- vraagstukken: begin -->` en `<!-- vraagstukken: einde -->`. `src/content/readme.test.ts` faalt als de tabel niet
+klopt en toont de juiste tabel.
+
 ## Formules
 
 De formules staan in `src/content/formulas.ts`, hun grootheden in `src/content/symbols.ts`. Een formule mag op elk gat

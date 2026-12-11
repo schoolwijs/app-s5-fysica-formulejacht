@@ -31,6 +31,9 @@ const K_C = fixed('kC', 'constante van Coulomb', 8.99e9);
 const MU0 = fixed('mu0', 'magnetische permeabiliteit van vacuüm', 1.26e-6);
 const R_GAS = fixed('Rgas', 'gasconstante', 8.31);
 const C_WATER = fixed('cw', 'soortelijke warmtecapaciteit van water', 4186);
+const T_ZERO = fixed('T0', 'temperatuur van 0 °C in kelvin', 273.15);
+const WATER = fixed('rho', 'dichtheid van water', 1000);
+const NA = fixed('NA', 'getal van Avogadro', 6.02e23);
 const E_CHARGE = 1.6e-19; // C, in absolute waarde
 const ELECTRON = [fixed('q', 'lading van het elektron', E_CHARGE), fixed('m', 'massa van het elektron', 9.11e-31)];
 const PROTON = [fixed('q', 'lading van het proton', E_CHARGE), fixed('m', 'massa van het proton', 1.67e-27)];
@@ -77,6 +80,20 @@ function magnetCircle(v: Values): Values {
   const F_L = v.q * v.v * v.B;
   const r = (v.m * v.v) / (v.q * v.B);
   return { F_L, ...circle(F_L, v.m, r, v.v), r, ...v };
+}
+
+/** Een voorwerp (massa m, volume V) helemaal onder water: zwaartekracht, archimedeskracht en schijnbaar gewicht. */
+function underWater(v: Values): Values {
+  const F_z = v.m * v.g;
+  const F_A = v.rho * v.V * v.g;
+  return { F_z, F_A, F_s: F_z - F_A, ...v };
+}
+
+/** Een gas in een fles (massa m, molaire massa Mmol, volume V, temperatuur Tk): de kracht op het ventiel (oppervlakte A). */
+function gasForce(v: Values): Values {
+  const n = v.m / v.Mmol;
+  const p = (n * v.Rgas * v.Tk) / v.V;
+  return { n, p, F: p * v.A, ...v };
 }
 
 /** Radioactief verval: vervalconstante en activiteit van N_k kernen met halveringstijd T_half. */
@@ -181,6 +198,53 @@ export const TEMPLATES: Template[] = [
       return { Dt, h: (v.g * Dt ** 2) / 2, ...v };
     },
   },
+  {
+    id: 'trein-optrekken', theme: 'beweging', level: 3, title: 'De trein trekt op',
+    text: 'Een trein van {m} vertrekt vanuit rust. De locomotief trekt met {F_m} en de wrijvingskracht is {F_w}. Hoe ver rijdt de trein tot hij {v} haalt?',
+    givens: [range('m', 'massa van de trein', 200000, 400000, 10000), range('F_m', 'trekkracht', 150000, 300000, 10000), range('F_w', 'wrijvingskracht', 20000, 60000, 5000), range('v', 'eindsnelheid', 10, 25, 1), REST],
+    asked: 'Dx', askedLabel: 'afgelegde afstand',
+    truth: (v) => {
+      const F_res = v.F_m - v.F_w;
+      const a = F_res / v.m;
+      return { F_res, a, Dx: (v.v ** 2 - v.v0 ** 2) / (2 * a), Dt: (v.v - v.v0) / a, ...v };
+    },
+  },
+  {
+    id: 'fietswiel', theme: 'beweging', level: 3, title: 'Het fietswiel',
+    text: 'Een fietser rijdt aan een constante snelheid. Het wiel heeft een straal van {r} en draait {f} keer per seconde rond. Hoe ver rijdt de fietser in {Dt}?',
+    givens: [range('r', 'straal van het wiel', 0.3, 0.35, 0.01), range('f', 'toeren per seconde', 2, 4, 0.1), range('Dt', 'tijdsduur', 10, 60, 5)],
+    asked: 'Dx', askedLabel: 'afgelegde afstand',
+    truth: (v) => {
+      const T = 1 / v.f;
+      const speed = (2 * Math.PI * v.r) / T;
+      return { T, omega: (2 * Math.PI) / T, v: speed, Dx: speed * v.Dt, ...v };
+    },
+  },
+  {
+    id: 'fiets-optrekken', theme: 'beweging', level: 4, title: 'De fietser trekt op',
+    text: 'Een fietser vertrekt vanuit rust en versnelt gelijkmatig. Na {Dt} draait het wiel, met een straal van {r}, {f} keer per seconde rond. Hoe ver is de fietser dan gereden?',
+    givens: [range('Dt', 'tijdsduur', 4, 10, 1), range('r', 'straal van het wiel', 0.3, 0.35, 0.01), range('f', 'toeren per seconde', 2, 4, 0.1), REST],
+    asked: 'Dx', askedLabel: 'afgelegde afstand',
+    truth: (v) => {
+      const T = 1 / v.f;
+      const speed = (2 * Math.PI * v.r) / T;
+      const a = (speed - v.v0) / v.Dt;
+      return { T, omega: (2 * Math.PI) / T, v: speed, a, Dx: v.v0 * v.Dt + (a * v.Dt ** 2) / 2, ...v };
+    },
+    traps: [TRAP_ERB],
+  },
+  {
+    id: 'steenslinger', theme: 'beweging', level: 4, title: 'De steenslinger',
+    text: 'Je laat een steen aan een touw van {r} ronddraaien in een horizontale cirkel, {h} boven de grond. De steen maakt {f} toeren per seconde. Je laat los en de steen vliegt horizontaal weg. Hoe ver vliegt hij voor hij de grond raakt?',
+    givens: [range('r', 'lengte van het touw', 0.5, 1.2, 0.05), range('h', 'hoogte', 1.2, 2, 0.1), range('f', 'toeren per seconde', 1.5, 3, 0.1), g],
+    asked: 'Dx', askedLabel: 'horizontale afstand',
+    truth: (v) => {
+      const T = 1 / v.f;
+      const speed = (2 * Math.PI * v.r) / T;
+      const Dt = Math.sqrt((2 * v.h) / v.g);
+      return { T, omega: (2 * Math.PI) / T, v: speed, v0: speed, Dt, Dx: speed * Dt, ...v };
+    },
+  },
 
   // ---------- Krachten (11.01.06) ----------
   {
@@ -254,6 +318,27 @@ export const TEMPLATES: Template[] = [
     truth: sliding,
     traps: [TRAP_FZ_RES],
   },
+  {
+    id: 'veerunster', theme: 'krachten', level: 3, title: 'De kist aan de veerunster',
+    text: 'Je trekt een kist van {m} over de vloer met een veerunster. De veer heeft een veerconstante van {k} en is {u} uitgerekt. De wrijvingskracht is {F_w}. Hoe groot is de versnelling van de kist?',
+    givens: [range('m', 'massa van de kist', 10, 30, 1), range('k', 'veerconstante', 1000, 3000, 100), range('u', 'uitrekking', 0.1, 0.2, 0.01), range('F_w', 'wrijvingskracht', 30, 80, 5)],
+    asked: 'a', askedLabel: 'versnelling',
+    truth: (v) => {
+      const F_v = v.k * v.u;
+      const F_res = F_v - v.F_w;
+      return { F_v, F_m: F_v, F_res, a: F_res / v.m, ...v };
+    },
+  },
+  {
+    id: 'veerunster-wrijving', theme: 'krachten', level: 4, title: 'Veerunster en wrijving',
+    text: 'Je trekt een kist van {m} over de vloer met een veerunster. De veer heeft een veerconstante van {k} en is {u} uitgerekt. De wrijvingscoëfficiënt is {mu}. Hoe groot is de resulterende kracht op de kist?',
+    givens: [range('m', 'massa van de kist', 10, 25, 1), range('k', 'veerconstante', 1000, 3000, 100), range('u', 'uitrekking', 0.12, 0.2, 0.01), range('mu', 'wrijvingscoëfficiënt', 0.2, 0.4, 0.05), g],
+    asked: 'F_res', askedLabel: 'resulterende kracht',
+    truth: (v) => {
+      const F_v = v.k * v.u;
+      return { F_v, ...sliding({ ...v, F_m: F_v }), F_m: F_v, ...v };
+    },
+  },
 
   // ---------- Statica (11.01.05) ----------
   {
@@ -312,6 +397,44 @@ export const TEMPLATES: Template[] = [
     truth: (v) => {
       const F = v.rho * v.V * v.g;
       return { F_A: F, F_z: F, m: v.rho * v.V, ...v };
+    },
+  },
+  {
+    id: 'steen-weegt-onder-water', theme: 'statica', level: 3, title: 'Lichter onder water',
+    text: 'Een steen van {m} met een volume van {V} hangt helemaal onder water. Water heeft een dichtheid van {rho}. Hoe groot is het schijnbaar gewicht van de steen onder water?',
+    givens: [range('m', 'massa van de steen', 2.5, 6, 0.1), range('V', 'volume van de steen', 0.0008, 0.0015, 0.0001), WATER, g],
+    asked: 'F_s', askedLabel: 'schijnbaar gewicht',
+    truth: (v) => underWater(v),
+  },
+  {
+    id: 'boei-onder-water', theme: 'statica', level: 3, title: 'De boei onder water',
+    text: 'Een balk kan draaien rond een scharnier. Onder de balk zit een boei met een volume van {V}, {r_2} van het scharnier. De boei is helemaal onder water en duwt de balk omhoog. Aan dezelfde kant hangt een gewicht aan de balk, {r_1} van het scharnier, dat de balk in evenwicht houdt. Welke massa heeft dat gewicht? Water heeft een dichtheid van {rho}. Verwaarloos de massa van de boei en van de balk.',
+    givens: [range('V', 'volume van de boei', 0.01, 0.05, 0.005), range('r_2', 'afstand van de boei', 0.5, 1.5, 0.1), range('r_1', 'afstand van het gewicht', 1.6, 3, 0.1), WATER, g],
+    asked: 'm', askedLabel: 'massa van het gewicht',
+    truth: (v) => {
+      const F_A = v.rho * v.V * v.g;
+      const F_1 = (F_A * v.r_2) / v.r_1;
+      return { F_A, F_2: F_A, F_1, F_z: F_1, m: F_1 / v.g, ...v };
+    },
+  },
+  {
+    id: 'unster-onder-water', theme: 'statica', level: 4, title: 'De unster onder water',
+    text: 'Een steen van {m} met een volume van {V} hangt aan een veer met een veerconstante van {k}. De steen zit helemaal onder water. Water heeft een dichtheid van {rho}. Hoeveel is de veer uitgerekt?',
+    givens: [range('m', 'massa van de steen', 2.5, 6, 0.1), range('V', 'volume van de steen', 0.0008, 0.0015, 0.0001), range('k', 'veerconstante', 500, 1500, 50), WATER, g],
+    asked: 'u', askedLabel: 'uitrekking',
+    truth: (v) => {
+      const w = underWater(v);
+      return { ...w, F_v: w.F_s, u: w.F_s / v.k, ...v };
+    },
+  },
+  {
+    id: 'anker-aan-hefboom', theme: 'statica', level: 4, title: 'Het anker aan de hefboom',
+    text: 'Een anker van {m} met een volume van {V} hangt onder water aan het uiteinde van een hefboom, {r_2} van het draaipunt. Aan de andere kant duw je, {r_1} van het draaipunt. Met welke kracht houd je het anker in evenwicht? Water heeft een dichtheid van {rho}.',
+    givens: [range('m', 'massa van het anker', 20, 60, 1), range('V', 'volume van het anker', 0.003, 0.006, 0.0005), range('r_2', 'afstand van het anker', 0.5, 1, 0.1), range('r_1', 'afstand van je hand', 1.5, 3, 0.1), WATER, g],
+    asked: 'F_1', askedLabel: 'kracht van je hand',
+    truth: (v) => {
+      const w = underWater(v);
+      return { ...w, F_2: w.F_s, F_1: (w.F_s * v.r_2) / v.r_1, ...v };
     },
   },
 
@@ -374,6 +497,41 @@ export const TEMPLATES: Template[] = [
     },
     traps: [TRAP_F_OMEGA],
   },
+  {
+    id: 'kettingcarrousel', theme: 'cirkelbeweging', level: 3, title: 'De kettingcarrousel',
+    text: 'Een kettingcarrousel draait {f} keer per seconde rond. Een stoeltje beschrijft een cirkel met een straal van {r}. Hoe groot is de centripetale versnelling van het stoeltje?',
+    givens: [range('f', 'toeren per seconde', 0.12, 0.2, 0.01), range('r', 'straal van de cirkel', 5, 8, 0.5)],
+    asked: 'a_c', askedLabel: 'centripetale versnelling',
+    truth: (v) => {
+      const T = 1 / v.f;
+      const speed = (2 * Math.PI * v.r) / T;
+      return { T, omega: (2 * Math.PI) / T, v: speed, a_c: speed ** 2 / v.r, ...v };
+    },
+  },
+  {
+    id: 'blokje-aan-veer', theme: 'cirkelbeweging', level: 4, title: 'Het blokje aan de veer',
+    text: 'Een blokje van {m} draait op een glad tafelblad in een cirkel met een straal van {r}. Het hangt vast aan een veer met een veerconstante van {k}, die {u} uitgerekt is. Hoeveel toeren per seconde maakt het blokje?',
+    givens: [range('m', 'massa van het blokje', 0.1, 0.5, 0.05), range('r', 'straal van de cirkel', 0.2, 0.5, 0.05), range('k', 'veerconstante', 50, 200, 10), range('u', 'uitrekking', 0.02, 0.08, 0.01)],
+    asked: 'f', askedLabel: 'toeren per seconde',
+    truth: (v) => {
+      const F_v = v.k * v.u;
+      const speed = Math.sqrt((F_v * v.r) / v.m);
+      return { F_v, v: speed, ...circle(F_v, v.m, v.r, speed), ...v };
+    },
+  },
+  {
+    id: 'muntstuk', theme: 'cirkelbeweging', level: 4, title: 'Het muntstuk op de draaischijf',
+    text: 'Een muntstuk ligt op een draaischijf, {r} van het midden. De wrijvingscoëfficiënt is {mu}. Hoelang moet één omwenteling minstens duren, zodat het muntstuk blijft liggen?',
+    givens: [range('r', 'afstand tot het midden', 0.05, 0.15, 0.01), range('mu', 'wrijvingscoëfficiënt', 0.2, 0.6, 0.05), g],
+    asked: 'T', askedLabel: 'kortste omlooptijd',
+    truth: (v) => {
+      const m = 0.005;
+      const F_z = m * v.g;
+      const F_w = v.mu * F_z;
+      const speed = Math.sqrt((F_w * v.r) / m);
+      return { m, F_z, F_N: F_z, F_w, v: speed, ...circle(F_w, m, v.r, speed), ...v };
+    },
+  },
 
   // ---------- Gravitatie (11.01.13) ----------
   {
@@ -435,6 +593,28 @@ export const TEMPLATES: Template[] = [
     givens: [range('m', 'massa van de meteoriet', 100, 200, 10), range('F_g', 'gravitatiekracht', 200, 900, 10)],
     asked: 'g', askedLabel: 'gravitatieveldsterkte',
     truth: (v) => ({ g: v.F_g / v.m, ...v }),
+  },
+  {
+    id: 'gewicht-op-mars', theme: 'gravitatie', level: 2, title: 'Gewicht op Mars',
+    text: 'Een astronaut van {m} staat op Mars. Mars heeft een massa van {M} en een straal van {r}. Hoe groot is de zwaartekracht op de astronaut?',
+    givens: [range('m', 'massa van de astronaut', 60, 110, 1), fixed('M', 'massa van Mars', 6.42e23), fixed('r', 'straal van Mars', 3.39e6), G],
+    asked: 'F_z', askedLabel: 'zwaartekracht',
+    truth: (v) => {
+      const gm = (v.G * v.M) / v.r ** 2;
+      return { g: gm, F_z: v.m * gm, F_g: v.m * gm, ...v };
+    },
+  },
+  {
+    id: 'satelliet-uit-g', theme: 'gravitatie', level: 4, title: 'Omlopen per seconde',
+    text: 'Een satelliet draait in een cirkelbaan met een straal van {r}. Op die hoogte is de gravitatieveldsterkte {g}. Hoeveel omlopen maakt de satelliet per seconde?',
+    givens: [range('r', 'straal van de baan', 6.7e6, 8e6, 1e4), range('g', 'gravitatieveldsterkte', 6, 9, 0.1)],
+    asked: 'f', askedLabel: 'omlopen per seconde',
+    truth: (v) => {
+      const m = 1000;
+      const F = m * v.g;
+      const speed = Math.sqrt(v.g * v.r);
+      return { m, F_z: F, F_g: F, v: speed, ...circle(F, m, v.r, speed), ...v };
+    },
   },
 
   // ---------- Energie (11.01.03) ----------
@@ -570,6 +750,30 @@ export const TEMPLATES: Template[] = [
       return { E, W: E, P: E / v.Dt, ...v };
     },
   },
+  {
+    id: 'lier-met-rendement', theme: 'energie', level: 4, title: 'De lier op het strand',
+    text: 'Een elektrische lier trekt een boot van {m} aan een constante snelheid {Dx} ver over het strand. De wrijvingscoëfficiënt is {mu} en de lier heeft een rendement van {eta}. Hoeveel elektrische energie verbruikt de lier?',
+    givens: [range('m', 'massa van de boot', 200, 800, 50), range('Dx', 'afstand', 5, 20, 1), range('mu', 'wrijvingscoëfficiënt', 0.3, 0.6, 0.05), range('eta', 'rendement', 0.5, 0.8, 0.05), g],
+    asked: 'E_tot', askedLabel: 'verbruikte energie',
+    truth: (v) => {
+      const F_z = v.m * v.g;
+      const F_w = v.mu * F_z;
+      const W = F_w * v.Dx;
+      return { F_z, F_N: F_z, F_w, F: F_w, W, E_nut: W, E_tot: W / v.eta, ...v };
+    },
+  },
+  {
+    id: 'remweg', theme: 'energie', level: 4, title: 'De remweg',
+    text: 'Een auto van {m} rijdt {v} en remt tot stilstand. De wrijvingscoëfficiënt tussen de banden en de weg is {mu}. Hoe lang is de remweg?',
+    givens: [range('m', 'massa van de auto', 800, 1600, 50), range('v', 'snelheid', 10, 30, 1), range('mu', 'wrijvingscoëfficiënt', 0.5, 0.9, 0.05), g],
+    asked: 'Dx', askedLabel: 'remweg',
+    truth: (v) => {
+      const F_z = v.m * v.g;
+      const F_w = v.mu * F_z;
+      const E = (v.m * v.v ** 2) / 2;
+      return { F_z, F_N: F_z, F_w, F: F_w, E_k: E, W: E, Dx: E / F_w, ...v };
+    },
+  },
 
   // ---------- Gassen (11.01.01) ----------
   {
@@ -624,6 +828,43 @@ export const TEMPLATES: Template[] = [
     truth: (v) => {
       const F = v.m * v.g;
       return { F_z: F, F, p: F / v.A, ...v };
+    },
+  },
+  {
+    id: 'zuiger-op-gas', theme: 'gassen', level: 3, title: 'De zuiger op het gas',
+    text: 'Een zuiger van {m} met een oppervlakte van {A} rust op het gas in een verticale cilinder. Het gas heeft een volume van {V} en een temperatuur van {Tk}. Hoeveel gas zit er in de cilinder? Verwaarloos de luchtdruk. De gasconstante is {Rgas}.',
+    givens: [range('m', 'massa van de zuiger', 5, 20, 1), range('A', 'oppervlakte van de zuiger', 0.005, 0.02, 0.001), range('V', 'volume van het gas', 0.001, 0.005, 0.0005), range('Tk', 'temperatuur', 280, 320, 1), R_GAS, g],
+    asked: 'n', askedLabel: 'stofhoeveelheid',
+    truth: (v) => {
+      const F = v.m * v.g;
+      const p = F / v.A;
+      return { F_z: F, F, p, n: (p * v.V) / (v.Rgas * v.Tk), ...v };
+    },
+  },
+  {
+    id: 'ventiel', theme: 'gassen', level: 3, title: 'Het ventiel',
+    text: 'Een gasfles van {V} bevat {m} stikstof bij {Tk}. Stikstof heeft een molaire massa van {Mmol}. Met welke kracht duwt het gas op het ventiel, dat een oppervlakte van {A} heeft? De gasconstante is {Rgas}.',
+    givens: [range('V', 'volume van de fles', 0.01, 0.05, 0.005), range('m', 'massa van de stikstof', 0.5, 2, 0.1), range('Tk', 'temperatuur', 280, 300, 1), fixed('Mmol', 'molaire massa van stikstof', 0.028), range('A', 'oppervlakte van het ventiel', 0.0001, 0.0005, 0.00005), R_GAS],
+    asked: 'F', askedLabel: 'kracht op het ventiel',
+    truth: (v) => gasForce(v),
+  },
+  {
+    id: 'zuurstoffles', theme: 'gassen', level: 4, title: 'De zuurstoffles',
+    text: 'Een zuurstoffles van {V} bevat {m} zuurstof bij {th}. Zuurstof heeft een molaire massa van {Mmol}. Met welke kracht duwt het gas op het ventiel, dat een oppervlakte van {A} heeft? De gasconstante is {Rgas}, en 0 °C is {T0}.',
+    givens: [range('V', 'volume van de fles', 0.01, 0.015, 0.001), range('m', 'massa van de zuurstof', 1, 3, 0.1), range('th', 'temperatuur', 10, 30, 1), fixed('Mmol', 'molaire massa van zuurstof', 0.032), range('A', 'oppervlakte van het ventiel', 0.0001, 0.0003, 0.00005), R_GAS, T_ZERO],
+    asked: 'F', askedLabel: 'kracht op het ventiel',
+    truth: (v) => gasForce({ ...v, Tk: v.th + v.T0 }),
+  },
+  {
+    id: 'zuiger-in-graden', theme: 'gassen', level: 4, title: 'De zuiger in graden Celsius',
+    text: 'Een zuiger van {m} met een oppervlakte van {A} rust op {n} gas in een verticale cilinder. Het gas is {th}. Hoe groot is het volume van het gas? Verwaarloos de luchtdruk. De gasconstante is {Rgas}, en 0 °C is {T0}.',
+    givens: [range('m', 'massa van de zuiger', 5, 20, 1), range('A', 'oppervlakte van de zuiger', 0.005, 0.02, 0.001), range('n', 'stofhoeveelheid', 0.01, 0.1, 0.005), range('th', 'temperatuur', 10, 40, 1), R_GAS, T_ZERO, g],
+    asked: 'V', askedLabel: 'volume',
+    truth: (v) => {
+      const F = v.m * v.g;
+      const p = F / v.A;
+      const Tk = v.th + v.T0;
+      return { F_z: F, F, p, Tk, V: (v.n * v.Rgas * Tk) / p, ...v };
     },
   },
 
@@ -691,6 +932,41 @@ export const TEMPLATES: Template[] = [
       const DT = v.th_e - v.th_b;
       const Q = v.m * v.cw * DT;
       return { DT, Qw: Q, W: Q, Dt: Q / v.P, ...v };
+    },
+  },
+  {
+    id: 'dompelaar', theme: 'warmte', level: 3, title: 'De dompelaar',
+    text: 'Een dompelaar van {P} warmt {m} water van {th_b} gedurende {Dt}. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoe warm is het water daarna, als alle energie naar het water gaat?',
+    givens: [range('P', 'vermogen', 300, 800, 50), range('m', 'massa van het water', 1, 2, 0.1), range('th_b', 'begintemperatuur', 10, 20, 1), range('Dt', 'tijdsduur', 60, 180, 10), C_WATER],
+    asked: 'th_e', askedLabel: 'eindtemperatuur',
+    truth: (v) => {
+      const W = v.P * v.Dt;
+      const DT = W / (v.m * v.cw);
+      return { W, Qw: W, DT, th_e: v.th_b + DT, ...v };
+    },
+  },
+  {
+    id: 'waterkoker-met-verlies', theme: 'warmte', level: 4, title: 'De waterkoker met verlies',
+    text: 'Een waterkoker van {P} met een rendement van {eta} warmt {m} water van {th_b} gedurende {Dt}. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoe warm is het water daarna?',
+    givens: [range('P', 'vermogen', 1500, 2500, 100), range('eta', 'rendement', 0.7, 0.95, 0.05), range('m', 'massa van het water', 1, 1.5, 0.1), range('th_b', 'begintemperatuur', 10, 20, 1), range('Dt', 'tijdsduur', 60, 120, 10), C_WATER],
+    asked: 'th_e', askedLabel: 'eindtemperatuur',
+    truth: (v) => {
+      const W = v.P * v.Dt;
+      const Q = v.eta * W;
+      const DT = Q / (v.m * v.cw);
+      return { W, E_tot: W, E_nut: Q, Qw: Q, DT, th_e: v.th_b + DT, ...v };
+    },
+  },
+  {
+    id: 'koken-met-verlies', theme: 'warmte', level: 4, title: 'Koken met verlies',
+    text: 'Een waterkoker van {P} met een rendement van {eta} warmt {m} water op van {th_b} tot {th_e}. Water heeft een soortelijke warmtecapaciteit van {cw}. Hoelang duurt dat?',
+    givens: [range('P', 'vermogen', 1500, 2500, 100), range('eta', 'rendement', 0.7, 0.95, 0.05), range('m', 'massa van het water', 0.5, 1.5, 0.1), range('th_b', 'begintemperatuur', 10, 20, 1), fixed('th_e', 'eindtemperatuur', 100), C_WATER],
+    asked: 'Dt', askedLabel: 'tijdsduur',
+    truth: (v) => {
+      const DT = v.th_e - v.th_b;
+      const Q = v.m * v.cw * DT;
+      const W = Q / v.eta;
+      return { DT, Qw: Q, E_nut: Q, E_tot: W, W, Dt: W / v.P, ...v };
     },
   },
 
@@ -806,6 +1082,30 @@ export const TEMPLATES: Template[] = [
       return { U, W, E_k: W, v: Math.sqrt((2 * W) / v.m), ...v };
     },
   },
+  {
+    id: 'elektron-tussen-platen', theme: 'coulomb', level: 4, title: 'Het elektron tussen de platen',
+    text: 'Tussen twee evenwijdige platen, {d} van elkaar, ondervindt een elektron (lading {q}, massa {m}) een kracht van {F_e}. Het elektron vertrekt vanuit rust aan de ene plaat. Hoe snel komt het aan bij de andere plaat?',
+    givens: [range('d', 'afstand tussen de platen', 0.005, 0.02, 0.001), range('F_e', 'elektrische kracht', 1e-15, 9e-15, 1e-16), ...ELECTRON],
+    asked: 'v', askedLabel: 'snelheid',
+    truth: (v) => {
+      const Eveld = v.F_e / v.q;
+      const U = Eveld * v.d;
+      const W = v.q * U;
+      return { Eveld, U, W, E_k: W, F_res: v.F_e, a: v.F_e / v.m, v: Math.sqrt((2 * W) / v.m), ...v };
+    },
+  },
+  {
+    id: 'proton-weg-van-lading', theme: 'coulomb', level: 4, title: 'Weg van de lading',
+    text: 'Een proton (lading {q}, massa {m}) vertrekt vanuit rust in punt A, op {r} van een vaste puntlading van {Q}. Het proton vliegt weg naar punt B, waar de potentiaal {V_B} is. Hoe snel is het proton in B?',
+    givens: [range('r', 'afstand tot de lading', 0.01, 0.05, 0.005), range('Q', 'lading', 1e-9, 9e-9, 1e-10), range('V_B', 'potentiaal in punt B', 20, 150, 10), K_C, ...PROTON],
+    asked: 'v', askedLabel: 'snelheid in B',
+    truth: (v) => {
+      const V_A = (v.kC * v.Q) / v.r;
+      const U = V_A - v.V_B;
+      const W = v.q * U;
+      return { Vpot: V_A, V_A, Eveld: (v.kC * v.Q) / v.r ** 2, U, W, E_k: W, v: Math.sqrt((2 * W) / v.m), ...v };
+    },
+  },
 
   // ---------- Elektrische kringen (11.01.10) ----------
   {
@@ -862,6 +1162,37 @@ export const TEMPLATES: Template[] = [
     givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning', 6, 24, 1)],
     asked: 'P', askedLabel: 'vermogen',
     truth: (v) => ({ ...circuit(v.R_1 + v.R_2, v.U), R_s: v.R_1 + v.R_2, ...v }),
+  },
+  {
+    id: 'parallel-vermogen', theme: 'kringen', level: 3, title: 'Het vermogen van een parallelschakeling',
+    text: 'Twee weerstanden van {R_1} en {R_2} staan in parallel op een spanning van {U}. Welk vermogen levert de bron?',
+    givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning', 6, 24, 1)],
+    asked: 'P', askedLabel: 'vermogen',
+    truth: (v) => {
+      const R_p = (v.R_1 * v.R_2) / (v.R_1 + v.R_2);
+      return { ...circuit(R_p, v.U), R_p, ...v };
+    },
+  },
+  {
+    id: 'serie-energie', theme: 'kringen', level: 4, title: 'De energie van een serieschakeling',
+    text: 'Twee weerstanden van {R_1} en {R_2} staan in serie op een batterij van {U}. Hoeveel energie zetten ze samen om in {Dt}?',
+    givens: [range('R_1', 'eerste weerstand', 10, 100, 5), range('R_2', 'tweede weerstand', 10, 100, 5), range('U', 'spanning van de batterij', 4.5, 12, 1.5), range('Dt', 'tijdsduur', 60, 600, 30)],
+    asked: 'W', askedLabel: 'omgezette energie',
+    truth: (v) => {
+      const c = circuit(v.R_1 + v.R_2, v.U);
+      return { ...c, R_s: v.R_1 + v.R_2, W: c.P * v.Dt, ...v };
+    },
+  },
+  {
+    id: 'lampjes-op-batterij', theme: 'kringen', level: 4, title: 'Lampjes op een batterij',
+    text: 'Twee lampjes met een weerstand van {R_1} en {R_2} staan in parallel op een batterij van {U}. De batterij bevat {W} energie. Hoelang kunnen de lampjes branden?',
+    givens: [range('R_1', 'weerstand van het eerste lampje', 10, 100, 5), range('R_2', 'weerstand van het tweede lampje', 10, 100, 5), range('U', 'spanning van de batterij', 3, 12, 1.5), range('W', 'energie in de batterij', 10000, 50000, 1000)],
+    asked: 'Dt', askedLabel: 'brandtijd',
+    truth: (v) => {
+      const R_p = (v.R_1 * v.R_2) / (v.R_1 + v.R_2);
+      const c = circuit(R_p, v.U);
+      return { ...c, R_p, Dt: v.W / c.P, ...v };
+    },
   },
 
   // ---------- Elektromagnetisme ----------
@@ -957,6 +1288,28 @@ export const TEMPLATES: Template[] = [
       return { T: 1 / v.f, omega, eps_max: v.N * v.B * v.A * omega, ...v };
     },
   },
+  {
+    id: 'generator-frequentie', theme: 'elektromagnetisme', level: 3, title: 'Hoe snel draaien?',
+    text: 'Een generator heeft een spoel met {N} windingen, elk met een oppervlakte van {A}, in een magnetisch veld van {B}. Met welke frequentie moet de spoel draaien om een topwaarde van {eps_max} te halen?',
+    givens: [range('N', 'aantal windingen', 100, 300, 10), range('A', 'oppervlakte van een winding', 0.02, 0.05, 0.005), range('B', 'magnetische inductie', 0.2, 0.5, 0.05), range('eps_max', 'topwaarde van de spanning', 100, 300, 10)],
+    asked: 'f', askedLabel: 'frequentie',
+    truth: (v) => {
+      const omega = v.eps_max / (v.N * v.B * v.A);
+      const T = (2 * Math.PI) / omega;
+      return { omega, T, f: 1 / T, ...v };
+    },
+  },
+  {
+    id: 'ionenbundel', theme: 'elektromagnetisme', level: 4, title: 'De ionenbundel',
+    text: 'In een massaspectrometer versnelt een spanning van {U} een proton (lading {q}, massa {m}) vanuit rust. Daarna vliegt het proton loodrecht een magnetisch veld binnen en beschrijft het een cirkel met een straal van {r}. Hoe sterk is het magnetisch veld?',
+    givens: [range('U', 'versnelspanning', 500, 5000, 100), range('r', 'straal van de cirkel', 0.05, 0.3, 0.01), ...PROTON],
+    asked: 'B', askedLabel: 'magnetische inductie',
+    truth: (v) => {
+      const W = v.q * v.U;
+      const speed = Math.sqrt((2 * W) / v.m);
+      return { W, ...magnetCircle({ ...v, v: speed, B: (v.m * speed) / (v.q * v.r) }) };
+    },
+  },
 
   // ---------- Trillingen (11.01.16) ----------
   {
@@ -1017,6 +1370,27 @@ export const TEMPLATES: Template[] = [
       const F = v.m * v.g;
       const k = F / v.u;
       return { F_z: F, F_v: F, k, ...vibration(2 * Math.PI * Math.sqrt(v.m / k)), ...v };
+    },
+  },
+  {
+    id: 'uitrekken-frequentie', theme: 'trillingen', level: 4, title: 'Hoe snel trilt de veer?',
+    text: 'Je hangt een massa van {m} aan een veer. De veer rekt daardoor {u} uit. Daarna laat je de massa op en neer trillen. Met welke frequentie trilt ze?',
+    givens: [range('m', 'massa', 0.1, 0.5, 0.05), range('u', 'uitrekking', 0.05, 0.2, 0.01), g],
+    asked: 'f', askedLabel: 'frequentie',
+    truth: (v) => {
+      const F = v.m * v.g;
+      const k = F / v.u;
+      return { F_z: F, F_v: F, k, ...vibration(2 * Math.PI * Math.sqrt(v.m / k)), ...v };
+    },
+  },
+  {
+    id: 'versnelling-uit-veer', theme: 'trillingen', level: 4, title: 'Eerst de veer meten',
+    text: 'Een veer rekt {u} uit onder een kracht van {F_v}. Je hangt er een massa van {m} aan en laat die trillen met een amplitude van {Amp}. Hoe groot is de maximale versnelling?',
+    givens: [range('u', 'uitrekking', 0.05, 0.2, 0.01), range('F_v', 'kracht', 2, 10, 1), range('m', 'massa', 0.2, 1, 0.05), range('Amp', 'amplitude', 0.02, 0.08, 0.01)],
+    asked: 'a_max', askedLabel: 'maximale versnelling',
+    truth: (v) => {
+      const k = v.F_v / v.u;
+      return { k, ...vibration(2 * Math.PI * Math.sqrt(v.m / k), v.Amp), ...v };
     },
   },
 
@@ -1110,6 +1484,38 @@ export const TEMPLATES: Template[] = [
     asked: 'P', askedLabel: 'stralingsvermogen',
     truth: (v) => ({ P: v.Igolf * v.A, ...v }),
   },
+  {
+    id: 'golfgetal-uit-periode', theme: 'golven', level: 3, title: 'Golven in de haven',
+    text: 'Een watergolf in de haven heeft een periode van {T} en plant zich voort met {v}. Hoe groot is het golfgetal?',
+    givens: [range('T', 'periode', 0.5, 3, 0.1), range('v', 'golfsnelheid', 0.5, 3, 0.1)],
+    asked: 'kgolf', askedLabel: 'golfgetal',
+    truth: (v) => {
+      const lambda = v.v * v.T;
+      return { f: 1 / v.T, omega: (2 * Math.PI) / v.T, lambda, kgolf: (2 * Math.PI) / lambda, ...v };
+    },
+  },
+  {
+    id: 'boei-golfgetal', theme: 'golven', level: 4, title: 'De boei en het golfgetal',
+    text: 'Een golf legt {Dx} af in {Dt}. Een boei op het water gaat op en neer: één keer per {T}. Hoe groot is het golfgetal?',
+    givens: [range('Dx', 'afstand', 5, 30, 1), range('Dt', 'tijdsduur', 2, 10, 1), range('T', 'periode', 1, 4, 0.5)],
+    asked: 'kgolf', askedLabel: 'golfgetal',
+    truth: (v) => {
+      const speed = v.Dx / v.Dt;
+      const lambda = speed * v.T;
+      return { v: speed, f: 1 / v.T, omega: (2 * Math.PI) / v.T, lambda, kgolf: (2 * Math.PI) / lambda, ...v };
+    },
+  },
+  {
+    id: 'golfmachine', theme: 'golven', level: 4, title: 'De golfmachine',
+    text: 'Een golfmachine in een zwembad werkt met een slinger van {l}: bij elke slingering ontstaat één golf. De golven planten zich voort met {v}. Hoe groot is het golfgetal?',
+    givens: [range('l', 'lengte van de slinger', 0.5, 2, 0.1), range('v', 'golfsnelheid', 1, 3, 0.1), g],
+    asked: 'kgolf', askedLabel: 'golfgetal',
+    truth: (v) => {
+      const vib = vibration(2 * Math.PI * Math.sqrt(v.l / v.g));
+      const lambda = v.v * vib.T;
+      return { ...vib, lambda, kgolf: (2 * Math.PI) / lambda, ...v };
+    },
+  },
 
   // ---------- Radioactiviteit (11.01.20) ----------
   {
@@ -1175,6 +1581,35 @@ export const TEMPLATES: Template[] = [
     truth: (v) => {
       const n = v.m / v.Mmol;
       return { n, ...decay(v.T_half, n * v.NA, v) };
+    },
+  },
+  {
+    id: 'jodium-uit-massa', theme: 'radioactiviteit', level: 3, title: 'Jodium in de schildklier',
+    text: 'Een patiënt krijgt {m} jodium-131 toegediend. Jodium-131 heeft een molaire massa van {Mmol} en een vervalconstante van {lamV}. Hoe groot is de activiteit? Het getal van Avogadro is {NA}.',
+    givens: [range('m', 'massa van het jodium', 1e-9, 9e-9, 1e-10), fixed('Mmol', 'molaire massa van jodium-131', 0.131), fixed('lamV', 'vervalconstante van jodium-131', 1e-6), NA],
+    asked: 'A_act', askedLabel: 'activiteit',
+    truth: (v) => {
+      const n = v.m / v.Mmol;
+      const N_k = n * v.NA;
+      return { n, N_k, T_half: Math.LN2 / v.lamV, A_act: v.lamV * N_k, ...v };
+    },
+  },
+  {
+    id: 'radon-in-de-kelder', theme: 'radioactiviteit', level: 3, title: 'Radon in de kelder',
+    text: 'De lucht in een kelder bevat {n} radon-222. De halveringstijd van radon-222 is {T_half}. Hoe groot is de activiteit? Het getal van Avogadro is {NA}.',
+    givens: [range('n', 'stofhoeveelheid radon', 1e-15, 9e-15, 1e-16), fixed('T_half', 'halveringstijd van radon-222', 330000), NA],
+    asked: 'A_act', askedLabel: 'activiteit',
+    truth: (v) => decay(v.T_half, v.n * v.NA, v),
+  },
+  {
+    id: 'cesium-massa', theme: 'radioactiviteit', level: 4, title: 'Hoeveel cesium?',
+    text: 'Een bron met cesium-137 heeft een activiteit van {A_act}. Cesium-137 heeft een halveringstijd van {T_half} en een molaire massa van {Mmol}. Welke massa cesium bevat de bron? Het getal van Avogadro is {NA}.',
+    givens: [range('A_act', 'activiteit', 100000, 900000, 10000), fixed('T_half', 'halveringstijd van cesium-137', 9.5e8), fixed('Mmol', 'molaire massa van cesium-137', 0.137), NA],
+    asked: 'm', askedLabel: 'massa van het cesium',
+    truth: (v) => {
+      const N_k = (v.A_act * v.T_half) / Math.LN2;
+      const n = N_k / v.NA;
+      return { ...decay(v.T_half, N_k, v), n, m: n * v.Mmol };
     },
   },
 ];

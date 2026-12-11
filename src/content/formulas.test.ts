@@ -17,9 +17,9 @@ describe('formules en symbolen', () => {
     }
   });
 
-  it('72 formules, unieke ids, elke groep is een vaardigheid', () => {
-    expect(FORMULAS.length).toBe(72);
-    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(72);
+  it('74 formules, unieke ids, elke groep is een vaardigheid', () => {
+    expect(FORMULAS.length).toBe(74);
+    expect(new Set(FORMULAS.map((f) => f.id)).size).toBe(74);
     const groups = new Set(SKILLS.map((t) => t.id));
     for (const f of FORMULAS) expect(groups.has(f.group), f.id).toBe(true);
     expect(formula('ep').src).toBe('E_p = m*g*h');
@@ -69,11 +69,11 @@ describe('formules en symbolen', () => {
     ]);
     expect(formulasFor(['energie'])).toEqual(['ek', 'ep', 'eel', 'arbeid', 'vermogen', 'vermogen-v', 'einstein', 'rendement', 'fz', 'wrijving', 'hooke']);
     const kb = formulasFor(['kracht-beweging']);
-    expect(kb).toHaveLength(20);
+    expect(kb).toHaveLength(21);
     expect(kb).toContain('archimedes'); // statica
     const two = formulasFor(['golven', 'kracht-beweging']);
     expect(new Set(two).size).toBe(two.length);
-    expect(two.slice(0, 20)).toEqual(kb); // in de volgorde van de onderwerpen, niet van de keuze
+    expect(two.slice(0, 21)).toEqual(kb); // in de volgorde van de onderwerpen, niet van de keuze
     for (const c of CATEGORIES) for (const id of formulasFor([c.id])) expect(() => formula(id), `${c.id}: ${id}`).not.toThrow();
     // Elke formule hoort bij minstens één onderwerp.
     const all = new Set(formulasFor(CATEGORIES.map((c) => c.id)));
