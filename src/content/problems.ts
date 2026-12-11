@@ -644,12 +644,12 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'welk-metaal', theme: 'warmte', level: 1, title: 'Welk metaal?',
-    text: 'Een blokje metaal van {m_1} en {th_1} valt in {m_2} water van {th_2}. Water heeft een soortelijke warmtecapaciteit van {c_2}. Na een tijd hebben het blokje en het water allebei {th_e}. Hoe groot is de soortelijke warmtecapaciteit van het metaal?',
+    text: 'Een blokje metaal van {m_1} en {th_1} valt in {m_2} water van {th_2}. Daarna zijn ze allebei {th_e}. Water heeft een soortelijke warmtecapaciteit van {c_2}. Hoe groot is die van het metaal?',
     givens: [
       range('m_1', 'massa van het metaal', 0.2, 0.5, 0.05), fixed('th_1', 'temperatuur van het metaal', 100), range('m_2', 'massa van het water', 0.2, 0.4, 0.05),
       fixed('th_2', 'temperatuur van het water', 20), fixed('c_2', 'soortelijke warmtecapaciteit van water', 4186), range('th_e', 'eindtemperatuur', 24, 30, 1),
     ],
-    asked: 'c_1', askedLabel: 'soortelijke warmtecapaciteit van het metaal',
+    asked: 'c_1', askedLabel: 'soortelijke warmtecapaciteit',
     truth: (v) => ({ c_1: (v.m_2 * v.c_2 * (v.th_e - v.th_2)) / (v.m_1 * (v.th_1 - v.th_e)), ...v }),
   },
   {

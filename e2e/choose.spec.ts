@@ -21,7 +21,7 @@ test('vrij oefenen: niets staat aan, Start pas na een keuze, de keuze wordt niet
   await expect(page.locator('#choose .version')).toHaveText('Versie v12');
   // Niets staat aan: de leerling moet zelf kiezen.
   for (const c of CATEGORIES) await expect(tile(page, c.id)).toHaveAttribute('aria-pressed', 'false');
-  await expect(tile(page, 'kracht-beweging')).toContainText('ERB, EVRB');
+  await expect(tile(page, 'kracht-beweging')).toContainText('EVRB, worp');
   await expect(start(page)).toBeDisabled();
   await expect(page.locator('#choose .choose-note')).toHaveText('Kies minstens één onderwerp.');
   // Een klik op Start doet dan niets.
@@ -43,7 +43,7 @@ test('vrij oefenen: niets staat aan, Start pas na een keuze, de keuze wordt niet
   await expect(page.locator('#choose')).toBeHidden();
   await expect(page.locator('#count')).toHaveText('Vraagstuk 1 van 6');
   // De lijst: enkel de gekozen onderwerpen, in vaste volgorde, elke formule één keer.
-  expect(await headings(page)).toEqual(['Coulomb', 'Golven']);
+  expect(await headings(page)).toEqual(['Coulomb', 'Trillingen en golven']);
   expect(await listIds(page)).toEqual(formulasFor(['coulomb', 'golven']));
   for (const [, v] of await callsOf(page, 'storage.set')) expect(v).not.toHaveProperty('categories');
   expect(await callsOf(page, 'ready')).toHaveLength(1);
@@ -74,17 +74,18 @@ test('keuzescherm met het toetsenbord', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(tile(page, 'kracht-beweging')).toHaveAttribute('aria-pressed', 'false');
   // Zonder keuze is Start toch bereikbaar, en zegt het waarom het niet gaat.
-  for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < CATEGORIES.length; i++) await page.keyboard.press('Tab');
   await expect(start(page)).toBeFocused();
   await expect(start(page)).toHaveAttribute('aria-disabled', 'true');
   await expect(start(page)).toHaveAccessibleDescription('Kies minstens één onderwerp.');
   await page.keyboard.press('Enter');
   await expect(page.locator('#choose')).toBeVisible();
-  // Golven aan (Shift+Tab terug), dan Start.
+  // Het laatste onderwerp aan (Shift+Tab terug), dan Start.
+  const last = CATEGORIES.at(-1)!.id;
   await page.keyboard.press('Shift+Tab');
-  await expect(tile(page, 'golven')).toBeFocused();
+  await expect(tile(page, last)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(tile(page, 'golven')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tile(page, last)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Tab');
   await expect(start(page)).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
